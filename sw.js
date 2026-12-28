@@ -1,14 +1,13 @@
-const CACHE = 'ie-tracker-v3';
+const CACHE = 'ie-tracker-v4';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './manifest.json',
-  './js/chart.js',
   './js/config.js',
   './js/storage.js',
   './js/sync.js',
-  './js/charts.js',
+  './js/chart.js',
   './js/ui.js',
   './js/app.js'
 ];
