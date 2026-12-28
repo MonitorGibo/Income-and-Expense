@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <title>Income & Expense Tracker</title>
+  <!-- Inline SVG Favicon Fix (para mawala ang 404 error) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Local Chart.js (para mawala ang Tracking Prevention warning at gumana offline) -->
+  <script src="js/chart.js"></script>
 </head>
 <body>
   <header class="top-bar">
@@ -79,15 +82,4 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="tab-charts">Charts</button>
     <button class="nav-btn" data-tab="tab-add">+ Add</button>
-    <button class="nav-btn" data-tab="tab-history">History</button>
-  </nav>
-
-  <!-- Modular JS -->
-  <script src="js/config.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/app.js"></script>
-</body>
-</html>
+    <button class
