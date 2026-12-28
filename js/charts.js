@@ -1,3 +1,5 @@
+
+
 const ChartModule = {
   pieChart: null,
   barChart: null,
