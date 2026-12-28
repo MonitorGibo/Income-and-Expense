@@ -12,25 +12,77 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Income / Expense Mode Toggle
+  const btnInc = document.getElementById('btn-mode-income');
+  const btnExp = document.getElementById('btn-mode-expense');
+  const typeInput = document.getElementById('tx-type');
+  const lblWallet = document.getElementById('lbl-wallet');
+  const lblCat = document.getElementById('lbl-category');
+  const catInput = document.getElementById('tx-category');
+  const btnSave = document.getElementById('btn-save');
+
+  function setMode(mode) {
+    typeInput.value = mode;
+    if (mode === 'income') {
+      btnInc.classList.add('active');
+      btnExp.classList.remove('active');
+      lblWallet.textContent = 'Saan Pumasok (Wallet / Bank)';
+      lblCat.textContent = 'Category (Pinagmulan ng Kita)';
+      catInput.placeholder = 'hal. Sahod, Benta, Side Hustle';
+      btnSave.textContent = 'I-save ang Income';
+    } else {
+      btnExp.classList.add('active');
+      btnInc.classList.remove('active');
+      lblWallet.textContent = 'Saan Kinuha (Wallet / Bank)';
+      lblCat.textContent = 'Category (Saan Ginastos)';
+      catInput.placeholder = 'hal. Pagkain, Pamasahe, Bills';
+      btnSave.textContent = 'I-save ang Expense';
+    }
+  }
+  btnInc.addEventListener('click', () => setMode('income'));
+  btnExp.addEventListener('click', () => setMode('expense'));
+
   // Save transaction
   document.getElementById('tx-form').addEventListener('submit', async e => {
     e.preventDefault();
     const tx = {
       id: Date.now().toString(),
-      type: document.getElementById('tx-type').value,
+      type: typeInput.value,
+      wallet: document.getElementById('tx-wallet').value,
       amount: parseFloat(document.getElementById('tx-amount').value),
-      category: document.getElementById('tx-category').value.trim(),
+      category: catInput.value.trim(),
       description: document.getElementById('tx-desc').value.trim(),
       date: document.getElementById('tx-date').value
     };
     StorageModule.add(tx);
     e.target.reset();
+    typeInput.value = tx.type;
     document.getElementById('tx-date').valueAsDate = new Date();
     UIModule.render(StorageModule.getAll());
     await SyncModule.syncPending();
   });
 
-  // Auto-sync when data/internet returns
+  // Search & Filter History
+  document.getElementById('search-input').addEventListener('input', e => {
+    UIModule.searchQuery = e.target.value;
+    UIModule.renderHistory(StorageModule.getAll());
+  });
+
+  document.querySelectorAll('.pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      UIModule.filterType = pill.dataset.filter;
+      UIModule.renderHistory(StorageModule.getAll());
+    });
+  });
+
+  document.getElementById('toggle-history-btn').addEventListener('click', () => {
+    UIModule.showAllHistory = !UIModule.showAllHistory;
+    UIModule.renderHistory(StorageModule.getAll());
+  });
+
+  // Auto-sync when online
   window.addEventListener('online', () => {
     UIModule.updateStatus();
     SyncModule.syncPending();
@@ -53,6 +105,6 @@ document.addEventListener('DOMContentLoaded', () => {
     installBtn.hidden = true;
   });
 
-  // Register Service Worker
+  // Service Worker
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 });
