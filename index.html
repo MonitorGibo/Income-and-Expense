@@ -8,78 +8,157 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
-  <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <header class="top-bar">
     <div>
-      <h1>Income & Expense</h1>
+      <h1>Money Tracker</h1>
       <span id="sync-status" class="badge offline">Offline</span>
     </div>
     <button id="install-btn" class="btn-install" hidden>Install App</button>
   </header>
 
   <main class="container">
-    <section class="summary-grid">
+    <!-- TAB 1: OVERALL DASHBOARD -->
+    <section id="tab-overall" class="tab-content active">
+      <div class="summary-grid">
+        <div class="card glass income">
+          <small>Total Income</small>
+          <h2 id="overall-income">₱0.00</h2>
+        </div>
+        <div class="card glass expense">
+          <small>Total Expense</small>
+          <h2 id="overall-expense">₱0.00</h2>
+        </div>
+        <div class="card glass balance">
+          <small>Overall Balance (Lahat ng Pera)</small>
+          <h2 id="overall-balance">₱0.00</h2>
+        </div>
+      </div>
+
+      <div class="card glass">
+        <h3>Income vs Expense (Bar Chart)</h3>
+        <canvas id="overallBarChart"></canvas>
+      </div>
+
+      <div class="card glass">
+        <h3>Quick Wallet Summary</h3>
+        <div id="overall-wallet-list" class="wallet-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INCOME DASHBOARD -->
+    <section id="tab-income" class="tab-content">
       <div class="card glass income">
         <small>Total Income</small>
-        <h2 id="total-income">₱0.00</h2>
+        <h2 id="inc-total">₱0.00</h2>
       </div>
+
+      <div class="card glass">
+        <h3>Wallets & Banks (Balanseng Natitira)</h3>
+        <div id="wallet-cards" class="wallet-grid"></div>
+      </div>
+
+      <div class="card glass">
+        <h3>Saan Malaki ang Kita (Malaki Pababa)</h3>
+        <ul id="income-rank-list" class="rank-list"></ul>
+      </div>
+
+      <div class="card glass">
+        <h3>Income Breakdown (Pie)</h3>
+        <canvas id="incomePieChart"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXPENSE DASHBOARD -->
+    <section id="tab-expense" class="tab-content">
       <div class="card glass expense">
         <small>Total Expense</small>
-        <h2 id="total-expense">₱0.00</h2>
+        <h2 id="exp-total">₱0.00</h2>
       </div>
-      <div class="card glass balance">
-        <small>Balance</small>
-        <h2 id="total-balance">₱0.00</h2>
-      </div>
-    </section>
 
-    <section id="tab-charts" class="tab-content active">
+      <div class="card glass">
+        <h3>Saan Malaki ang Gastos (Malaki Pababa)</h3>
+        <ul id="expense-rank-list" class="rank-list"></ul>
+      </div>
+
       <div class="card glass">
         <h3>Expense Breakdown (Pie)</h3>
-        <canvas id="pieChart"></canvas>
-      </div>
-      <div class="card glass">
-        <h3>Income vs Expense (Bar)</h3>
-        <canvas id="barChart"></canvas>
+        <canvas id="expensePieChart"></canvas>
       </div>
     </section>
 
+    <!-- TAB 4: ADD TRANSACTION -->
     <section id="tab-add" class="tab-content">
-      <form id="tx-form" class="card glass form-stack">
-        <h3>Magdagdag ng Record</h3>
-        <select id="tx-type" required>
-          <option value="income">Income (Kita)</option>
-          <option value="expense">Expense (Gastos)</option>
-        </select>
-        <input type="number" id="tx-amount" placeholder="Halaga (₱)" step="0.01" required />
-        <input type="text" id="tx-category" placeholder="Kategorya (hal. Benta, Abono, Pagkain)" required />
-        <input type="text" id="tx-desc" placeholder="Detalye / Notes (optional)" />
-        <input type="date" id="tx-date" required />
-        <button type="submit" class="btn-primary">I-save</button>
-      </form>
+      <div class="card glass">
+        <div class="type-toggle">
+          <button type="button" id="btn-mode-income" class="toggle-btn active income">+ Income</button>
+          <button type="button" id="btn-mode-expense" class="toggle-btn expense">- Expense</button>
+        </div>
+
+        <form id="tx-form" class="form-stack">
+          <input type="hidden" id="tx-type" value="income" />
+
+          <label>Date</label>
+          <input type="date" id="tx-date" required />
+
+          <label id="lbl-wallet">Saan Pumasok (Wallet / Bank)</label>
+          <select id="tx-wallet" required>
+            <option value="GCash">GCash</option>
+            <option value="MariBank">MariBank</option>
+            <option value="Uno Bank">Uno Bank</option>
+            <option value="Cash on Hand">Cash on Hand</option>
+            <option value="Iba pa">Iba pa</option>
+          </select>
+
+          <label id="lbl-category">Category (Pinagmulan ng Kita)</label>
+          <input type="text" id="tx-category" placeholder="hal. Sahod, Benta, Side Hustle" required />
+
+          <label>Amount (₱)</label>
+          <input type="number" id="tx-amount" placeholder="0.00" step="0.01" min="0.01" required />
+
+          <label>Remarks (Kung ano ito)</label>
+          <input type="text" id="tx-desc" placeholder="Detalye / Remarks" />
+
+          <button type="submit" id="btn-save" class="btn-primary">I-save ang Income</button>
+        </form>
+      </div>
     </section>
 
+    <!-- TAB 5: HISTORY (Auto-hide 30 + Search) -->
     <section id="tab-history" class="tab-content">
       <div class="card glass">
         <div class="row-between">
-          <h3>Kasaysayan</h3>
+          <h3>History</h3>
           <button id="sync-now-btn" class="btn-small">Sync Now</button>
         </div>
+
+        <input type="search" id="search-input" placeholder="Maghanap ng category, wallet, remarks, date..." class="search-box" />
+
+        <div class="filter-pills">
+          <button class="pill active" data-filter="all">Lahat</button>
+          <button class="pill" data-filter="income">Income</button>
+          <button class="pill" data-filter="expense">Expense</button>
+        </div>
+
         <ul id="tx-list" class="tx-list"></ul>
+
+        <button id="toggle-history-btn" class="btn-outline" hidden>Ipakita Lahat</button>
       </div>
     </section>
   </main>
 
+  <!-- Mobile Bottom Navigation -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="tab-charts">Charts</button>
+    <button class="nav-btn active" data-tab="tab-overall">Overall</button>
+    <button class="nav-btn" data-tab="tab-income">Income</button>
     <button class="nav-btn" data-tab="tab-add">+ Add</button>
+    <button class="nav-btn" data-tab="tab-expense">Expense</button>
     <button class="nav-btn" data-tab="tab-history">History</button>
   </nav>
 
-  <!-- Modular JS (tugma sa chart.js file mo) -->
+  <!-- Modular JS -->
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/sync.js"></script>
