@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Income & Expense Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div>
+      <h1>Income & Expense</h1>
+      <span id="sync-status" class="badge offline">Offline</span>
+    </div>
+    <button id="install-btn" class="btn-install" hidden>Install App</button>
+  </header>
+
+  <main class="container">
+    <!-- Summary Cards -->
+    <section class="summary-grid">
+      <div class="card glass income">
+        <small>Total Income</small>
+        <h2 id="total-income">₱0.00</h2>
+      </div>
+      <div class="card glass expense">
+        <small>Total Expense</small>
+        <h2 id="total-expense">₱0.00</h2>
+      </div>
+      <div class="card glass balance">
+        <small>Balance</small>
+        <h2 id="total-balance">₱0.00</h2>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section id="tab-charts" class="tab-content active">
+      <div class="card glass">
+        <h3>Expense Breakdown (Pie)</h3>
+        <canvas id="pieChart"></canvas>
+      </div>
+      <div class="card glass">
+        <h3>Income vs Expense (Bar)</h3>
+        <canvas id="barChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Add Transaction Form -->
+    <section id="tab-add" class="tab-content">
+      <form id="tx-form" class="card glass form-stack">
+        <h3>Magdagdag ng Record</h3>
+        <select id="tx-type" required>
+          <option value="income">Income (Kita)</option>
+          <option value="expense">Expense (Gastos)</option>
+        </select>
+        <input type="number" id="tx-amount" placeholder="Halaga (₱)" step="0.01" required />
+        <input type="text" id="tx-category" placeholder="Kategorya (hal. Benta, Abono, Pagkain)" required />
+        <input type="text" id="tx-desc" placeholder="Detalye / Notes (optional)" />
+        <input type="date" id="tx-date" required />
+        <button type="submit" class="btn-primary">I-save</button>
+      </form>
+    </section>
+
+    <!-- History List -->
+    <section id="tab-history" class="tab-content">
+      <div class="card glass">
+        <div class="row-between">
+          <h3>Kasaysayan</h3>
+          <button id="sync-now-btn" class="btn-small">Sync Now</button>
+        </div>
+        <ul id="tx-list" class="tx-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-charts">Charts</button>
+    <button class="nav-btn" data-tab="tab-add">+ Add</button>
+    <button class="nav-btn" data-tab="tab-history">History</button>
+  </nav>
+
+  <!-- Modular JS -->
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
