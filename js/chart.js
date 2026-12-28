@@ -1,40 +1,56 @@
-
-
 const ChartModule = {
-  pieChart: null,
-  barChart: null,
-  render(transactions) {
-    const expensesByCat = {};
-    let totalIncome = 0, totalExpense = 0;
+  overallBar: null,
+  incomePie: null,
+  expensePie: null,
 
-    transactions.forEach(tx => {
-      const amt = Number(tx.amount);
-      if (tx.type === 'income') totalIncome += amt;
-      else {
-        totalExpense += amt;
-        expensesByCat[tx.category] = (expensesByCat[tx.category] || 0) + amt;
+  render(totalIncome, totalExpense, incomeByCat, expenseByCat) {
+    if (this.overallBar) this.overallBar.destroy();
+    if (this.incomePie) this.incomePie.destroy();
+    if (this.expensePie) this.expensePie.destroy();
+
+    this.overallBar = new Chart(document.getElementById('overallBarChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Income', 'Expense'],
+        datasets: [{
+          data: [totalIncome, totalExpense],
+          backgroundColor: ['#10b981', '#ef4444'],
+          borderRadius: 8
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#f8fafc' } },
+          y: { ticks: { color: '#f8fafc' } }
+        }
       }
     });
 
-    if (this.pieChart) this.pieChart.destroy();
-    if (this.barChart) this.barChart.destroy();
-
-    this.pieChart = new Chart(document.getElementById('pieChart'), {
+    const incKeys = Object.keys(incomeByCat);
+    this.incomePie = new Chart(document.getElementById('incomePieChart'), {
       type: 'pie',
       data: {
-        labels: Object.keys(expensesByCat),
-        datasets: [{ data: Object.values(expensesByCat), backgroundColor: ['#ef4444','#f59e0b','#3b82f6','#10b981','#a855f7'] }]
+        labels: incKeys.length ? incKeys : ['Wala pang Income'],
+        datasets: [{
+          data: incKeys.length ? Object.values(incomeByCat) : [1],
+          backgroundColor: incKeys.length ? ['#10b981', '#38bdf8', '#a855f7', '#f59e0b', '#14b8a6', '#6366f1'] : ['#334155']
+        }]
       },
       options: { plugins: { legend: { labels: { color: '#f8fafc' } } } }
     });
 
-    this.barChart = new Chart(document.getElementById('barChart'), {
-      type: 'bar',
+    const expKeys = Object.keys(expenseByCat);
+    this.expensePie = new Chart(document.getElementById('expensePieChart'), {
+      type: 'pie',
       data: {
-        labels: ['Income', 'Expense'],
-        datasets: [{ label: 'PHP', data: [totalIncome, totalExpense], backgroundColor: ['#10b981', '#ef4444'] }]
+        labels: expKeys.length ? expKeys : ['Wala pang Expense'],
+        datasets: [{
+          data: expKeys.length ? Object.values(expenseByCat) : [1],
+          backgroundColor: expKeys.length ? ['#ef4444', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6', '#f97316'] : ['#334155']
+        }]
       },
-      options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#f8fafc' } }, y: { ticks: { color: '#f8fafc' } } } }
+      options: { plugins: { legend: { labels: { color: '#f8fafc' } } } }
     });
   }
 };
