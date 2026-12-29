@@ -8,7 +8,6 @@ const StorageModule = {
     }
   },
 
-  // Generic helpers for Loans, Farm & Cards
   getList(key) {
     return this.safeParse(localStorage.getItem(key), []);
   },
@@ -38,7 +37,6 @@ const StorageModule = {
   queueOp(table, op, data) {
     const key = `${table}:${op}:${data.id}`;
     const ops = this.getSyncOps().filter(item => {
-      // Remove conflicting prior op for the same table+id
       return `${item.table}:${item.data.id}` !== `${table}:${data.id}`;
     });
     ops.push({ key, table, op, data });
@@ -65,7 +63,6 @@ const StorageModule = {
       mergedMap.set(id, item);
     });
 
-    // Keep unsynced local upserts (never overwrite pending local edits)
     this.getList(storageKey).forEach(localItem => {
       const id = String(localItem.id);
       if (pendingUpsertIds.has(id) || !mergedMap.has(id)) {
@@ -94,9 +91,18 @@ const StorageModule = {
 
   add(tx) {
     const list = this.getAll();
-    list.unshift(tx);
+    const idx = list.findIndex(item => String(item.id) === String(tx.id));
+    if (idx !== -1) list[idx] = tx;
+    else list.unshift(tx);
     this.saveAll(list);
     this.queueUpsert(tx);
+  },
+
+  deleteTx(id) {
+    this.deleteFromList(Config.STORAGE_KEY, id);
+    // Remove from upsert queue if it wasn't pushed yet
+    this.removeFromQueue([id]);
+    this.queueOp(Config.TABLE_NAME, 'delete', { id });
   },
 
   getQueue() {
@@ -122,16 +128,23 @@ const StorageModule = {
   mergeRemote(remoteList) {
     if (!Array.isArray(remoteList)) return this.getAll();
     const pendingIds = new Set(this.getQueue().map(item => String(item.id)));
+    const pendingDeleteIds = new Set(
+      this.getSyncOps()
+        .filter(o => o.table === Config.TABLE_NAME && o.op === 'delete')
+        .map(o => String(o.data.id))
+    );
     const mergedMap = new Map();
 
     remoteList.forEach(item => {
-      if (item && item.id !== undefined) {
-        mergedMap.set(String(item.id), item);
-      }
+      if (!item || item.id === undefined) return;
+      const id = String(item.id);
+      if (pendingDeleteIds.has(id)) return;
+      mergedMap.set(id, item);
     });
 
     this.getAll().forEach(localItem => {
       const id = String(localItem.id);
+      if (pendingDeleteIds.has(id)) return;
       if (pendingIds.has(id) || !mergedMap.has(id)) {
         mergedMap.set(id, localItem);
       }
