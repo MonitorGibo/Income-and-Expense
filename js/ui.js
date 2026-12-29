@@ -241,13 +241,38 @@ const UIModule = {
 
     listEl.innerHTML = shown.map(t => `
       <li class="tx-item">
-        <div>
+        <div style="flex:1;min-width:0;">
           <strong>${this.escapeHtml(t.category)}</strong>
           <small>${this.escapeHtml(t.date)} • ${this.escapeHtml(t.wallet || 'Cash on Hand')}${t.description ? ' • ' + this.escapeHtml(t.description) : ''}</small>
         </div>
-        <span class="tx-amt ${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? '+' : '-'}${this.formatMoney(t.amount)}</span>
+        <div class="tx-right">
+          <span class="tx-amt ${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? '+' : '-'}${this.formatMoney(t.amount)}</span>
+          <div class="tx-actions">
+            <button type="button" class="btn-mini edit" data-edit-tx="${this.escapeHtml(t.id)}">Edit</button>
+            <button type="button" class="btn-mini del" data-del-tx="${this.escapeHtml(t.id)}">Del</button>
+          </div>
+        </div>
       </li>
     `).join('') || '<li class="tx-item"><small class="muted-sm">No matching records.</small></li>';
+
+    listEl.querySelectorAll('[data-edit-tx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (typeof window.startEditTransaction === 'function') {
+          window.startEditTransaction(btn.dataset.editTx);
+        }
+      });
+    });
+
+    listEl.querySelectorAll('[data-del-tx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!confirm('Delete this transaction permanently?')) return;
+        StorageModule.deleteTx(btn.dataset.delTx);
+        SyncModule.syncPending();
+        this.render(StorageModule.getAll());
+        if (typeof BudgetModule !== 'undefined') BudgetModule.render();
+        if (typeof OverviewModule !== 'undefined') OverviewModule.render();
+      });
+    });
 
     const toggleBtn = document.getElementById('toggle-history-btn');
     if (toggleBtn) {
@@ -263,21 +288,13 @@ const UIModule = {
   },
 
   updateStatus(customText, statusClass) {
-    const badge = document.getElementById('sync-status');
-    if (!badge) return;
-    if (customText) {
-      badge.textContent = customText;
-      badge.className = `status-dot ${statusClass || 'online'}`;
-      return;
-    }
+    const dot = document.getElementById('sync-status');
+    if (!dot) return;
     const online = navigator.onLine;
-    const pending = StorageModule.getQueue().length + StorageModule.getSyncOps().length;
-    if (online) {
-      badge.textContent = pending ? `Online • Pending: ${pending}` : 'Online • Auto-Sync';
-      badge.className = 'status-dot online';
-    } else {
-      badge.textContent = pending ? `Offline (${pending} pending)` : 'Offline Mode';
-      badge.className = 'status-dot offline';
-    }
+    const state = statusClass || (online ? 'online' : 'offline');
+    dot.textContent = '';
+    dot.className = `conn-dot ${state}`;
+    dot.title = customText || (online ? 'Online' : 'Offline');
+    dot.setAttribute('aria-label', dot.title);
   }
 };
