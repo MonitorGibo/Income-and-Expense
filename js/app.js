@@ -1,7 +1,20 @@
+function getLocalDateString() {
+  const now = new Date();
+  const offsetMs = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - offsetMs).toISOString().split('T')[0];
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('tx-date').valueAsDate = new Date();
+  const dateInput = document.getElementById('tx-date');
+  dateInput.value = getLocalDateString();
+
   UIModule.updateStatus();
   UIModule.render(StorageModule.getAll());
+
+  // Initial sync & pull on startup if online
+  if (navigator.onLine) {
+    SyncModule.syncPending().then(() => SyncModule.pullRemote());
+  }
 
   // Tab navigation
   document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -9,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.nav-btn, .tab-content').forEach(el => el.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
+      ChartModule.resizeCharts();
     });
   });
 
@@ -42,24 +56,32 @@ document.addEventListener('DOMContentLoaded', () => {
   btnInc.addEventListener('click', () => setMode('income'));
   btnExp.addEventListener('click', () => setMode('expense'));
 
-  // Save transaction
+  // Save transaction with double-submit guard
+  let isSubmitting = false;
   document.getElementById('tx-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const tx = {
-      id: Date.now().toString(),
-      type: typeInput.value,
-      wallet: document.getElementById('tx-wallet').value,
-      amount: parseFloat(document.getElementById('tx-amount').value),
-      category: catInput.value.trim(),
-      description: document.getElementById('tx-desc').value.trim(),
-      date: document.getElementById('tx-date').value
-    };
-    StorageModule.add(tx);
-    e.target.reset();
-    typeInput.value = tx.type;
-    document.getElementById('tx-date').valueAsDate = new Date();
-    UIModule.render(StorageModule.getAll());
-    await SyncModule.syncPending();
+    if (isSubmitting) return;
+    isSubmitting = true;
+
+    try {
+      const tx = {
+        id: Date.now().toString(),
+        type: typeInput.value,
+        wallet: document.getElementById('tx-wallet').value,
+        amount: parseFloat(document.getElementById('tx-amount').value),
+        category: catInput.value.trim(),
+        description: document.getElementById('tx-desc').value.trim(),
+        date: dateInput.value || getLocalDateString()
+      };
+      StorageModule.add(tx);
+      e.target.reset();
+      typeInput.value = tx.type;
+      dateInput.value = getLocalDateString();
+      UIModule.render(StorageModule.getAll());
+      await SyncModule.syncPending();
+    } finally {
+      isSubmitting = false;
+    }
   });
 
   // Search & Filter History
@@ -85,10 +107,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Auto-sync when online
   window.addEventListener('online', () => {
     UIModule.updateStatus();
-    SyncModule.syncPending();
+    SyncModule.syncPending().then(() => SyncModule.pullRemote());
   });
-  window.addEventListener('offline', UIModule.updateStatus);
-  document.getElementById('sync-now-btn').addEventListener('click', () => SyncModule.syncPending());
+  window.addEventListener('offline', () => UIModule.updateStatus());
+  document.getElementById('sync-now-btn').addEventListener('click', () => {
+    SyncModule.syncPending().then(() => SyncModule.pullRemote());
+  });
 
   // PWA Install button
   let deferredPrompt;
