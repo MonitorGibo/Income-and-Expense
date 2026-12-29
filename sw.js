@@ -1,4 +1,4 @@
-const CACHE = 'ie-tracker-v10';
+const CACHE = 'ie-tracker-v11';
 const ASSETS = [
   './',
   './index.html',
