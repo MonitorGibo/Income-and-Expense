@@ -3,6 +3,15 @@ const UIModule = {
   searchQuery: '',
   showAllHistory: false,
 
+  escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
   formatMoney(num) {
     return '₱' + Number(num || 0).toLocaleString('en-PH', {
       minimumFractionDigits: 2,
@@ -15,23 +24,32 @@ const UIModule = {
     let totalExpense = 0;
     const walletBalances = {};
     const incomeByCat = {};
+    const incomeLabels = {};
     const expenseByCat = {};
+    const expenseLabels = {};
 
-    Config.WALLETS.forEach(w => walletBalances[w] = 0);
+    Config.WALLETS.forEach(w => (walletBalances[w] = 0));
 
     transactions.forEach(tx => {
       const amt = Number(tx.amount) || 0;
       const wallet = tx.wallet || 'Cash on Hand';
+      const rawCat = (tx.category || 'Uncategorized').trim();
+      const catKey = rawCat.toLowerCase();
+
       if (!(wallet in walletBalances)) walletBalances[wallet] = 0;
 
       if (tx.type === 'income') {
         totalIncome += amt;
         walletBalances[wallet] += amt;
-        incomeByCat[tx.category] = (incomeByCat[tx.category] || 0) + amt;
+        if (!incomeLabels[catKey]) incomeLabels[catKey] = rawCat;
+        const displayLabel = incomeLabels[catKey];
+        incomeByCat[displayLabel] = (incomeByCat[displayLabel] || 0) + amt;
       } else {
         totalExpense += amt;
         walletBalances[wallet] -= amt;
-        expenseByCat[tx.category] = (expenseByCat[tx.category] || 0) + amt;
+        if (!expenseLabels[catKey]) expenseLabels[catKey] = rawCat;
+        const displayLabel = expenseLabels[catKey];
+        expenseByCat[displayLabel] = (expenseByCat[displayLabel] || 0) + amt;
       }
     });
 
@@ -45,7 +63,7 @@ const UIModule = {
     // Wallet Cards (Income Dashboard & Overall Quick View)
     const walletHtml = Object.entries(walletBalances).map(([name, bal]) => `
       <div class="wallet-card ${bal < 0 ? 'negative' : ''}">
-        <small>${name}</small>
+        <small>${this.escapeHtml(name)}</small>
         <strong>${this.formatMoney(bal)}</strong>
       </div>
     `).join('');
@@ -77,7 +95,7 @@ const UIModule = {
       return `
         <li class="rank-item">
           <div class="rank-top">
-            <span><strong>${cat}</strong> (${pct}%)</span>
+            <span><strong>${this.escapeHtml(cat)}</strong> (${pct}%)</span>
             <span>${this.formatMoney(amt)}</span>
           </div>
           <div class="bar-bg">
@@ -92,7 +110,7 @@ const UIModule = {
     const q = this.searchQuery.toLowerCase();
     const filtered = transactions.filter(t => {
       const matchType = this.filterType === 'all' || t.type === this.filterType;
-      const text = `${t.category} ${t.wallet || ''} ${t.description || ''} ${t.date}`.toLowerCase();
+      const text = `${t.category || ''} ${t.wallet || ''} ${t.description || ''} ${t.date || ''}`.toLowerCase();
       return matchType && text.includes(q);
     });
 
@@ -103,10 +121,10 @@ const UIModule = {
     listEl.innerHTML = shown.map(t => `
       <li class="tx-item">
         <div>
-          <strong>${t.category}</strong>
-          <small>${t.date} • ${t.wallet || 'Cash on Hand'}${t.description ? ' • ' + t.description : ''}</small>
+          <strong>${this.escapeHtml(t.category)}</strong>
+          <small>${this.escapeHtml(t.date)} • ${this.escapeHtml(t.wallet || 'Cash on Hand')}${t.description ? ' • ' + this.escapeHtml(t.description) : ''}</small>
         </div>
-        <span class="tx-amt ${t.type}">${t.type === 'income' ? '+' : '-'}${this.formatMoney(t.amount)}</span>
+        <span class="tx-amt ${t.type === 'income' ? 'income' : 'expense'}">${t.type === 'income' ? '+' : '-'}${this.formatMoney(t.amount)}</span>
       </li>
     `).join('') || '<li class="tx-item"><small>Walang nahanap na record.</small></li>';
 
@@ -121,10 +139,22 @@ const UIModule = {
     }
   },
 
-  updateStatus() {
+  updateStatus(customText, statusClass) {
     const badge = document.getElementById('sync-status');
+    if (!badge) return;
+    if (customText) {
+      badge.textContent = customText;
+      badge.className = `badge ${statusClass || 'online'}`;
+      return;
+    }
     const online = navigator.onLine;
-    badge.textContent = online ? 'Online • Auto-Sync' : 'Offline Mode';
-    badge.className = `badge ${online ? 'online' : 'offline'}`;
+    const pending = StorageModule.getQueue().length;
+    if (online) {
+      badge.textContent = pending ? `Online • Pending: ${pending}` : 'Online • Auto-Sync';
+      badge.className = 'badge online';
+    } else {
+      badge.textContent = pending ? `Offline Mode (${pending} pending)` : 'Offline Mode';
+      badge.className = 'badge offline';
+    }
   }
 };
