@@ -785,3 +785,86 @@ input:focus, select:focus {
 .menu-card-text strong { display: block; font-size: 0.94rem; }
 .menu-card-text small { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
 .menu-arrow { font-size: 1.3rem; color: var(--muted); }
+
+/* Wallet & Virtual Card Custom Logo Images */
+.logo-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-upload-row input[type="file"] {
+  flex: 1;
+  font-size: 0.78rem;
+  padding: 8px;
+}
+.logo-preview {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  background: #212132;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  color: var(--muted);
+}
+.logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wallet-logo-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.wallet-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wallet-logo-sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.wallet-badge-sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+.wallet-badge-sm.c0 { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+.wallet-badge-sm.c1 { background: linear-gradient(135deg, #06b6d4, #3b82f6); }
+.wallet-badge-sm.c2 { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+.wallet-badge-sm.c3 { background: linear-gradient(135deg, #10b981, #14b8a6); }
+.wallet-badge-sm.c4 { background: linear-gradient(135deg, #6366f1, #a855f7); }
+.vcard-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vcard-logo-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
