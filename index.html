@@ -191,8 +191,16 @@
               <label>Card / Wallet Name</label>
               <input type="text" id="card-name" placeholder="e.g. GCash, MariBank, BDO Savings" required />
 
-              <label>Balance / Amount (₱)</label>
+              <label>Wallet Logo (Optional)</label>
+              <div class="logo-upload-row">
+                <div id="card-logo-preview" class="logo-preview"><span>Logo</span></div>
+                <input type="file" id="card-logo-file" accept="image/*" />
+                <button type="button" id="card-logo-clear" class="btn-mini del" hidden>Clear</button>
+              </div>
+
+              <label>Starting / Opening Balance (₱)</label>
               <input type="number" id="card-balance" placeholder="0.00" step="0.01" required />
+              <small class="muted-xs">Live balance auto-updates from Money Tracker income, expenses & loan payments matching this card name.</small>
 
               <label>Account / Card Number</label>
               <input type="text" id="card-number" placeholder="e.g. 0917 123 4567 or 4532 •••• 8910" required />
