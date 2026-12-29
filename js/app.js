@@ -100,6 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
       typeInput.value = tx.type;
       dateInput.value = UIModule.getLocalDateString();
       UIModule.render(StorageModule.getAll());
+      if (typeof OverviewModule !== 'undefined') OverviewModule.render();
       await SyncModule.syncPending();
     } finally {
       isSubmitting = false;
