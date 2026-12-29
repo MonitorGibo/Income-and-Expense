@@ -16,9 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
   FarmModule.init();
   OverviewModule.init();
 
-  // Initial sync & pull on startup if online
+  // Non-blocking background sync after instant first paint
   if (navigator.onLine) {
-    SyncModule.syncPending().then(() => SyncModule.pullRemote());
+    setTimeout(() => {
+      SyncModule.syncPending().then(() => SyncModule.pullRemote());
+    }, 150);
   }
 
   // Period segmented control (Day | Month | Year / All)
