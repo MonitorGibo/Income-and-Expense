@@ -1,4 +1,4 @@
-const CACHE = 'ie-tracker-v11';
+const CACHE = 'ie-tracker-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -43,6 +43,7 @@ self.addEventListener('fetch', e => {
 
   const url = new URL(e.request.url);
 
+  // Cache-first for Chart.js CDN so it loads instantly offline & online
   if (url.origin === 'https://cdn.jsdelivr.net') {
     e.respondWith(
       caches.match(e.request).then(cached => {
@@ -59,17 +60,23 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  // Skip Supabase API requests
   if (url.origin !== self.location.origin) return;
 
+  // Stale-While-Revalidate: serve cached app shell INSTANTLY, refresh cache silently in background
   e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then(cache => cache.put(e.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request))
+    caches.match(e.request).then(cached => {
+      const networkFetch = fetch(e.request)
+        .then(res => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then(cache => cache.put(e.request, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      return cached || networkFetch;
+    })
   );
 });
