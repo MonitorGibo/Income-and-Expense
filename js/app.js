@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Header right sync button & History sync button
-  const triggerSync = () => SyncModule.syncPending().then(() => SyncModule.pullRemote());
+  const triggerSync = () => SyncModule.syncAll(true);
   document.getElementById('header-right-btn').addEventListener('click', triggerSync);
   document.getElementById('sync-now-btn').addEventListener('click', triggerSync);
 
