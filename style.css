@@ -105,8 +105,8 @@ body {
 /* Workspaces & Tabs */
 .workspace { display: none; }
 .workspace.active { display: block; }
-.tab-content, .loan-tab, .farm-tab { display: none; }
-.tab-content.active, .loan-tab.active, .farm-tab.active { display: block; }
+.tab-content, .loan-tab, .farm-tab, .ov-tab { display: none; }
+.tab-content.active, .loan-tab.active, .farm-tab.active, .ov-tab.active { display: block; }
 
 .top-pad { padding: 10px 16px 14px; }
 
@@ -155,6 +155,8 @@ body {
 }
 
 .muted-sm { color: var(--muted); font-size: 0.74rem; }
+.muted-xs { color: var(--muted); font-size: 0.68rem; display: block; line-height: 1.3; }
+.err-text { color: #fb7185; font-size: 0.76rem; font-weight: 600; }
 
 .pill-select {
   width: auto;
@@ -180,6 +182,9 @@ body {
   overflow: hidden;
 }
 
+.hero-gradient-card.overview {
+  background: linear-gradient(125deg, #f59e0b 0%, #ec4899 48%, #6366f1 100%);
+}
 .hero-gradient-card.money {
   background: linear-gradient(125deg, #f43f5e 0%, #c084fc 48%, #3b82f6 100%);
 }
@@ -240,6 +245,158 @@ body {
   border-radius: 99px;
   background: #fff;
   transition: width 0.3s ease;
+}
+
+/* Overall Summary 4-stat grid */
+.ov-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ov-stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+}
+.ov-stat-card small { color: var(--muted); font-size: 0.7rem; display: block; }
+.ov-stat-card strong { display: block; font-size: 1rem; font-weight: 800; margin: 4px 0 2px; }
+
+/* Realistic Virtual Bank Cards */
+.vcard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vcard {
+  border-radius: 22px;
+  padding: 18px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.vcard::before {
+  content: "";
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.vcard.aurora { background: linear-gradient(135deg, #6d28d9 0%, #a855f7 52%, #ec4899 100%); }
+.vcard.ocean { background: linear-gradient(135deg, #0284c7 0%, #06b6d4 54%, #4f46e5 100%); }
+.vcard.emerald { background: linear-gradient(135deg, #047857 0%, #10b981 55%, #0891b2 100%); }
+.vcard.sunset { background: linear-gradient(135deg, #be123c 0%, #f43f5e 52%, #f59e0b 100%); }
+.vcard.obsidian { background: linear-gradient(135deg, #1f2937 0%, #111827 65%, #92400e 100%); }
+
+.vcard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.vcard-name { font-size: 0.96rem; font-weight: 800; letter-spacing: 0.2px; }
+.vcard-chip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.vcard-chip {
+  width: 34px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fde68a, #d97706);
+  opacity: 0.92;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.vcard-wave { font-size: 0.95rem; opacity: 0.85; letter-spacing: -2px; }
+
+.vcard-balance {
+  text-align: right;
+}
+.vcard-balance small {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.7px;
+  opacity: 0.82;
+}
+.vcard-balance strong {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.vcard-number {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 1.6px;
+  margin-bottom: 12px;
+  opacity: 0.96;
+}
+
+.vcard-creds {
+  background: rgba(10, 12, 24, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  font-size: 0.76rem;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cred-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cred-row span { opacity: 0.82; font-size: 0.68rem; }
+.cred-val {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  word-break: break-all;
+}
+.copy-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.vcard-actions {
+  display: flex;
+  gap: 8px;
+}
+.vcard-btn {
+  flex: 1;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 17, 30, 0.36);
+  color: #fff;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vcard-btn.danger {
+  flex: 0 0 auto;
+  background: rgba(244, 63, 94, 0.26);
+  border-color: rgba(244, 63, 94, 0.45);
 }
 
 /* Dark Cards & Charts */
@@ -307,13 +464,13 @@ body {
 .donut-center strong { font-size: 0.96rem; font-weight: 800; line-height: 1.1; }
 .donut-center small { font-size: 0.65rem; color: #64748b; margin-top: 2px; }
 
-/* Bottom Sheet Section (like mockup lower container) */
+/* Bottom Sheet Section */
 .bottom-sheet {
   background: var(--sheet);
   border-top: 1px solid var(--border);
   border-radius: 30px 30px 0 0;
   padding: 10px 16px 26px;
-  min-height: 220px;
+  min-height: 210px;
   margin-top: 6px;
 }
 
@@ -325,7 +482,7 @@ body {
   margin: 0 auto 14px;
 }
 
-/* Horizontal Scrollable Category/Wallet Cards */
+/* Horizontal Scrollable Cards */
 .h-scroll-cards {
   display: flex;
   gap: 10px;
@@ -336,7 +493,7 @@ body {
 .h-scroll-cards::-webkit-scrollbar { display: none; }
 
 .mini-card {
-  min-width: 132px;
+  min-width: 136px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -557,6 +714,7 @@ input:focus, select:focus {
 }
 .nav-fab.pink { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
 .nav-fab.teal { background: linear-gradient(135deg, #10b981, #06b6d4); }
+.nav-fab.gold { background: linear-gradient(135deg, #f59e0b, #ec4899); }
 
 /* App Menu Drawer */
 .menu-overlay {
@@ -618,6 +776,7 @@ input:focus, select:focus {
   font-size: 1.15rem;
   flex-shrink: 0;
 }
+.menu-icon.gold { background: linear-gradient(135deg, #f59e0b, #ec4899); }
 .menu-icon.purple { background: linear-gradient(135deg, #f43f5e, #8b5cf6); }
 .menu-icon.pink { background: linear-gradient(135deg, #ec4899, #6366f1); }
 .menu-icon.teal { background: linear-gradient(135deg, #10b981, #06b6d4); }
