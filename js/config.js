@@ -2,8 +2,14 @@ const Config = {
   SUPABASE_URL: 'https://gbsmfofjvdytypvnmbct.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_6iqwxLvqhdyEZrnmCENjaA_AlaNks2Y',
   TABLE_NAME: 'transactions',
+  LOANS_TABLE: 'loans',
+  LOAN_PAYMENTS_TABLE: 'loan_payments',
+  FARM_TABLE: 'farm_records',
   STORAGE_KEY: 'ie_transactions_v1',
   QUEUE_KEY: 'ie_sync_queue_v1',
-  WALLETS: ['GCash', 'MariBank', 'Uno Bank', 'Cash on Hand', 'Iba pa'],
+  LOANS_KEY: 'ie_loans_v1',
+  LOAN_PAYMENTS_KEY: 'ie_loan_payments_v1',
+  FARM_KEY: 'ie_farm_records_v1',
+  WALLETS: ['GCash', 'MariBank', 'Uno Bank', 'Cash on Hand', 'Other'],
   HISTORY_LIMIT: 30
 };
