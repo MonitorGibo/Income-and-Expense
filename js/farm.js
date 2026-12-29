@@ -67,11 +67,15 @@ const FarmModule = {
       });
     });
 
-    // Submit form
+    const farmCancelBtn = document.getElementById('farm-cancel-edit');
+    if (farmCancelBtn) farmCancelBtn.addEventListener('click', () => this.resetForm());
+
+    // Submit form (Add or Edit)
     document.getElementById('farm-form').addEventListener('submit', e => {
       e.preventDefault();
+      const editId = document.getElementById('farm-edit-id').value;
       const record = {
-        id: 'farm_' + Date.now(),
+        id: editId || ('farm_' + Date.now()),
         type: typeInput.value,
         crop: document.getElementById('farm-crop').value.trim(),
         category: catInput.value.trim(),
@@ -79,13 +83,20 @@ const FarmModule = {
         date: dateInput.value || UIModule.getLocalDateString(),
         description: document.getElementById('farm-desc').value.trim()
       };
-      StorageModule.addToList(Config.FARM_KEY, record);
+      if (editId) {
+        const list = this.getRecords();
+        const idx = list.findIndex(r => String(r.id) === String(editId));
+        if (idx !== -1) list[idx] = record;
+        else list.unshift(record);
+        StorageModule.saveList(Config.FARM_KEY, list);
+      } else {
+        StorageModule.addToList(Config.FARM_KEY, record);
+      }
       StorageModule.queueOp(Config.FARM_TABLE, 'upsert', record);
       SyncModule.syncPending();
-      e.target.reset();
-      typeInput.value = record.type;
-      dateInput.value = UIModule.getLocalDateString();
+      this.resetForm();
       this.render();
+      if (typeof OverviewModule !== 'undefined') OverviewModule.render();
       this.goTab('farm-tab-overview');
     });
 
@@ -106,12 +117,46 @@ const FarmModule = {
     return StorageModule.getList(Config.FARM_KEY);
   },
 
+  editRecord(id) {
+    const r = this.getRecords().find(item => String(item.id) === String(id));
+    if (!r) return;
+    document.getElementById('farm-edit-id').value = r.id;
+    document.getElementById('farm-type').value = r.type;
+    document.getElementById('farm-date').value = r.date || UIModule.getLocalDateString();
+    document.getElementById('farm-crop').value = r.crop || '';
+    document.getElementById('farm-category').value = r.category || '';
+    document.getElementById('farm-amount').value = r.amount || '';
+    document.getElementById('farm-desc').value = r.description || '';
+    document.getElementById('farm-form-label').textContent = 'Edit Farm Record';
+    document.getElementById('farm-cancel-edit').hidden = false;
+    document.getElementById('btn-farm-save').textContent = r.type === 'income' ? 'Update Harvest Income' : 'Update Crop Expense';
+    if (r.type === 'income') {
+      document.getElementById('btn-farm-mode-income').classList.add('active');
+      document.getElementById('btn-farm-mode-expense').classList.remove('active');
+    } else {
+      document.getElementById('btn-farm-mode-expense').classList.add('active');
+      document.getElementById('btn-farm-mode-income').classList.remove('active');
+    }
+    this.goTab('farm-tab-add');
+  },
+
+  resetForm() {
+    document.getElementById('farm-form').reset();
+    document.getElementById('farm-edit-id').value = '';
+    document.getElementById('farm-date').value = UIModule.getLocalDateString();
+    document.getElementById('farm-form-label').textContent = 'New Farm Record';
+    document.getElementById('farm-cancel-edit').hidden = true;
+    const isInc = document.getElementById('farm-type').value === 'income';
+    document.getElementById('btn-farm-save').textContent = isInc ? 'Save Harvest Income' : 'Save Crop Expense';
+  },
+
   deleteRecord(id) {
     if (!confirm('Delete this farm record?')) return;
     StorageModule.deleteFromList(Config.FARM_KEY, id);
     StorageModule.queueOp(Config.FARM_TABLE, 'delete', { id });
     SyncModule.syncPending();
     this.render();
+    if (typeof OverviewModule !== 'undefined') OverviewModule.render();
   },
 
   render() {
@@ -246,11 +291,18 @@ const FarmModule = {
             </div>
             <div class="tx-right">
               <span class="tx-amt ${r.type === 'income' ? 'income' : 'expense'}">${r.type === 'income' ? '+' : '-'}${UIModule.formatMoney(r.amount)}</span>
-              <button type="button" class="btn-mini del" data-del-farm="${UIModule.escapeHtml(r.id)}">Del</button>
+              <div class="tx-actions">
+                <button type="button" class="btn-mini edit" data-edit-farm="${UIModule.escapeHtml(r.id)}">Edit</button>
+                <button type="button" class="btn-mini del" data-del-farm="${UIModule.escapeHtml(r.id)}">Del</button>
+              </div>
             </div>
           </li>
         `).join('')
       : `<li class="tx-item"><small class="muted-sm">No farm records found.</small></li>`;
+
+    document.querySelectorAll('[data-edit-farm]').forEach(btn => {
+      btn.addEventListener('click', () => this.editRecord(btn.dataset.editFarm));
+    });
 
     document.querySelectorAll('[data-del-farm]').forEach(btn => {
       btn.addEventListener('click', () => this.deleteRecord(btn.dataset.delFarm));
