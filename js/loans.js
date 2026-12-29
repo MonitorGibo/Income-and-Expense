@@ -285,7 +285,10 @@ const LoansModule = {
               <strong>${UIModule.escapeHtml(p.loan_name || 'Loan Payment')}</strong>
               <small>${UIModule.escapeHtml(p.date)} • ${UIModule.escapeHtml(p.wallet || 'Cash')}${p.notes ? ' • ' + UIModule.escapeHtml(p.notes) : ''}</small>
             </div>
-            <span class="tx-amt paid">-${UIModule.formatMoney(p.amount)}</span>
+            <div class="tx-right">
+              <span class="tx-amt paid">-${UIModule.formatMoney(p.amount)}</span>
+              <button type="button" class="btn-mini del" data-del-pay="${UIModule.escapeHtml(p.id)}">Del</button>
+            </div>
           </li>
         `).join('')
       : `<li class="tx-item"><small class="muted-sm">No payments recorded yet.</small></li>`;
@@ -304,6 +307,19 @@ const LoansModule = {
 
     document.querySelectorAll('[data-del-loan]').forEach(btn => {
       btn.addEventListener('click', () => this.deleteLoan(btn.dataset.delLoan));
+    });
+
+    document.querySelectorAll('[data-del-pay]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!confirm('Delete this loan payment record?')) return;
+        const pid = btn.dataset.delPay;
+        StorageModule.deleteFromList(Config.LOAN_PAYMENTS_KEY, pid);
+        StorageModule.queueOp(Config.LOAN_PAYMENTS_TABLE, 'delete', { id: pid });
+        SyncModule.syncPending();
+        this.render();
+        UIModule.render(StorageModule.getAll());
+        if (typeof OverviewModule !== 'undefined') OverviewModule.render();
+      });
     });
 
     this.populateLoanDropdown();
