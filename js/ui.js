@@ -27,6 +27,73 @@ const UIModule = {
     return new Date(now.getTime() - offsetMs).toISOString().split('T')[0];
   },
 
+  // Compute live wallets from custom Virtual Cards (with Income/Expense/Loan Payments applied)
+  // Falls back to Config.WALLETS if no custom Virtual Cards exist yet.
+  getLiveWallets(allTransactions) {
+    const txList = allTransactions || StorageModule.getAll();
+    const loanPayments = StorageModule.getList(Config.LOAN_PAYMENTS_KEY);
+    const cards = StorageModule.getList(Config.CARDS_KEY);
+
+    const deltaMap = {}; // lowercase wallet name -> net delta from transactions & loan payments
+    txList.forEach(tx => {
+      const name = (tx.wallet || 'Cash on Hand').trim();
+      const key = name.toLowerCase();
+      const amt = Number(tx.amount) || 0;
+      if (!(key in deltaMap)) deltaMap[key] = 0;
+      if (tx.type === 'income') deltaMap[key] += amt;
+      else deltaMap[key] -= amt;
+    });
+
+    loanPayments.forEach(p => {
+      const name = (p.wallet || '').trim();
+      if (!name) return;
+      const key = name.toLowerCase();
+      const amt = Number(p.amount) || 0;
+      if (!(key in deltaMap)) deltaMap[key] = 0;
+      deltaMap[key] -= amt;
+    });
+
+    if (cards.length) {
+      return cards.map(c => {
+        const key = (c.name || '').trim().toLowerCase();
+        const baseBalance = Number(c.balance) || 0;
+        const liveBalance = baseBalance + (deltaMap[key] || 0);
+        return {
+          id: c.id,
+          name: c.name,
+          logo: c.logo_url || '',
+          last4: c.last4 || '',
+          baseBalance,
+          balance: liveBalance,
+          theme: c.theme || 'aurora'
+        };
+      });
+    }
+
+    return Config.WALLETS.map(name => ({
+      id: name,
+      name,
+      logo: '',
+      last4: '',
+      baseBalance: 0,
+      balance: deltaMap[name.toLowerCase()] || 0,
+      theme: 'aurora'
+    }));
+  },
+
+  populateWalletDropdowns(liveWallets) {
+    const wallets = liveWallets || this.getLiveWallets();
+    const names = wallets.map(w => w.name);
+
+    ['tx-wallet', 'pay-wallet'].forEach(selId => {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = names.map(n => `<option value="${this.escapeHtml(n)}">${this.escapeHtml(n)}</option>`).join('');
+      if (names.includes(prev)) sel.value = prev;
+    });
+  },
+
   filterByPeriod(transactions) {
     const today = this.getLocalDateString();
     const activeMonth = this.selectedMonth || today.slice(0, 7);
@@ -40,6 +107,13 @@ const UIModule = {
     return transactions;
   },
 
+  renderWalletIcon(wallet, idx) {
+    if (wallet.logo) {
+      return `<img src="${this.escapeHtml(wallet.logo)}" alt="${this.escapeHtml(wallet.name)}" class="wallet-logo-img" />`;
+    }
+    return `<div class="mini-card-icon c${idx % 5}">${this.escapeHtml((wallet.name || '?').charAt(0).toUpperCase())}</div>`;
+  },
+
   render(transactions) {
     const allTransactions = transactions || [];
     const periodTx = this.filterByPeriod(allTransactions);
@@ -50,18 +124,6 @@ const UIModule = {
     const incomeLabels = {};
     const expenseByCat = {};
     const expenseLabels = {};
-
-    // Wallet balances always reflect all-time live money
-    const walletBalances = {};
-    Config.WALLETS.forEach(w => (walletBalances[w] = 0));
-
-    allTransactions.forEach(tx => {
-      const amt = Number(tx.amount) || 0;
-      const wallet = tx.wallet || 'Cash on Hand';
-      if (!(wallet in walletBalances)) walletBalances[wallet] = 0;
-      if (tx.type === 'income') walletBalances[wallet] += amt;
-      else walletBalances[wallet] -= amt;
-    });
 
     periodTx.forEach(tx => {
       const amt = Number(tx.amount) || 0;
@@ -107,21 +169,29 @@ const UIModule = {
       }
     }
 
-    // Horizontal Wallet Cards on Overall tab
-    const entries = Object.entries(walletBalances);
-    document.getElementById('overall-wallet-list').innerHTML = entries.map(([name, bal], idx) => `
-      <div class="mini-card ${bal < 0 ? 'negative' : ''}">
-        <div class="mini-card-icon c${idx % 5}">${this.escapeHtml(name.charAt(0).toUpperCase())}</div>
-        <strong>${this.formatMoney(bal)}</strong>
-        <small>${this.escapeHtml(name)}</small>
+    // Sync Live Wallets with Virtual Cards
+    const liveWallets = this.getLiveWallets(allTransactions);
+    this.populateWalletDropdowns(liveWallets);
+
+    // Horizontal Wallet Cards on Overall tab (Money Tracker)
+    document.getElementById('overall-wallet-list').innerHTML = liveWallets.map((w, idx) => `
+      <div class="mini-card ${w.balance < 0 ? 'negative' : ''}">
+        ${this.renderWalletIcon(w, idx)}
+        <strong>${this.formatMoney(w.balance)}</strong>
+        <small>${this.escapeHtml(w.name)}</small>
       </div>
     `).join('');
 
     // Grid Wallet Cards on Income tab
-    document.getElementById('wallet-cards').innerHTML = entries.map(([name, bal]) => `
-      <div class="wallet-card ${bal < 0 ? 'negative' : ''}">
-        <small>${this.escapeHtml(name)}</small>
-        <strong>${this.formatMoney(bal)}</strong>
+    document.getElementById('wallet-cards').innerHTML = liveWallets.map((w, idx) => `
+      <div class="wallet-card ${w.balance < 0 ? 'negative' : ''}">
+        <div class="wallet-card-head">
+          ${w.logo
+            ? `<img src="${this.escapeHtml(w.logo)}" alt="" class="wallet-logo-sm" />`
+            : `<span class="wallet-badge-sm c${idx % 5}">${this.escapeHtml((w.name || '?').charAt(0).toUpperCase())}</span>`}
+          <small>${this.escapeHtml(w.name)}</small>
+        </div>
+        <strong>${this.formatMoney(w.balance)}</strong>
       </div>
     `).join('');
 
