@@ -19,8 +19,10 @@
         <span id="header-left-icon">☰</span>
       </button>
       <div class="header-center">
-        <h1 id="header-title">Money Tracker</h1>
-        <span id="sync-status" class="status-dot offline">Offline Mode</span>
+        <div class="header-title-row">
+          <h1 id="header-title">Money Tracker</h1>
+          <span id="sync-status" class="conn-dot offline" title="Offline" aria-label="Connection status"></span>
+        </div>
       </div>
       <button type="button" id="header-right-btn" class="icon-btn" aria-label="Sync Now" title="Sync Now">
         <span id="header-right-icon">↻</span>
@@ -277,6 +279,10 @@
           <button type="button" class="seg-btn active" data-period="month">Month</button>
           <button type="button" class="seg-btn" data-period="all">Year / All</button>
         </div>
+        <button type="button" id="open-budget-tab-btn" class="budget-shortcut-btn">
+          <span>📅 Budget Plan & Bill Scheduler</span>
+          <span id="budget-home-pill" class="tag-pill purple">+ Budget Plan</span>
+        </button>
       </div>
 
       <!-- TAB 1: OVERALL -->
@@ -391,7 +397,12 @@
               <button type="button" id="btn-mode-expense" class="toggle-btn expense">- Expense</button>
             </div>
 
+            <div class="row-between" style="margin-bottom:8px;">
+              <small id="tx-form-label" class="muted-sm">New Transaction</small>
+              <button type="button" id="tx-cancel-edit" class="btn-mini del" hidden>Cancel Edit</button>
+            </div>
             <form id="tx-form" class="form-stack">
+              <input type="hidden" id="tx-edit-id" value="" />
               <input type="hidden" id="tx-type" value="income" />
 
               <label>Date</label>
@@ -407,7 +418,8 @@
               </select>
 
               <label id="lbl-category">Category (Income Source)</label>
-              <input type="text" id="tx-category" placeholder="e.g. Salary, Sales, Side Hustle" required />
+              <input type="text" id="tx-category" list="tx-category-list" placeholder="e.g. Salary, Sales, Side Hustle" required />
+              <datalist id="tx-category-list"></datalist>
 
               <label>Amount (₱)</label>
               <input type="number" id="tx-amount" placeholder="0.00" step="0.01" min="0.01" required />
@@ -440,6 +452,61 @@
 
             <ul id="tx-list" class="tx-list"></ul>
             <button type="button" id="toggle-history-btn" class="btn-outline" hidden>Show All</button>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- TAB 6: BUDGET PLAN & BILL SCHEDULER -->
+      <section id="tab-budget" class="tab-content">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="row-between" style="margin-bottom:10px;">
+              <div>
+                <h3>Budget Plan & Bills</h3>
+                <small class="muted-sm" id="bud-month-label">This Month</small>
+              </div>
+              <button type="button" id="close-budget-tab-btn" class="tag-pill purple btn-like">← Dashboard</button>
+            </div>
+
+            <div class="ov-mini-grid" style="margin-bottom:10px;">
+              <div class="ov-stat-card">
+                <small>Planned Budget</small>
+                <strong id="bud-total-planned">₱0.00</strong>
+              </div>
+              <div class="ov-stat-card">
+                <small>Remaining Left</small>
+                <strong id="bud-total-left">₱0.00</strong>
+                <span class="muted-xs">Spent: <span id="bud-total-spent">₱0.00</span></span>
+              </div>
+            </div>
+
+            <ul id="budget-list" class="tx-list"></ul>
+          </div>
+
+          <div class="card-dark">
+            <div class="row-between" style="margin-bottom:8px;">
+              <h3>Add / Edit Budget & Due Date</h3>
+              <button type="button" id="budget-cancel-edit" class="btn-mini del" hidden>Cancel</button>
+            </div>
+            <form id="budget-form" class="form-stack">
+              <input type="hidden" id="budget-edit-id" value="" />
+
+              <label>Bill / Category Name</label>
+              <input type="text" id="budget-name" placeholder="e.g. Electricity, Internet, Allowance, Water" required />
+              <small class="muted-xs">Match this name with your Expense category to auto-deduct.</small>
+
+              <label>Monthly Budget Amount (₱)</label>
+              <input type="number" id="budget-amount" placeholder="0.00" step="0.01" min="0.01" required />
+
+              <label>Monthly Due Day (1–31, Optional)</label>
+              <input type="number" id="budget-due-day" placeholder="e.g. 15 (every 15th of the month)" min="1" max="31" />
+
+              <label>Notes (Optional)</label>
+              <input type="text" id="budget-notes" placeholder="Account ref or details" />
+
+              <button type="submit" id="budget-save-btn" class="btn-gradient teal">Save Budget Plan</button>
+            </form>
           </div>
         </div>
       </section>
@@ -717,7 +784,12 @@
               <button type="button" id="btn-farm-mode-income" class="toggle-btn income">+ Harvest Income</button>
             </div>
 
+            <div class="row-between" style="margin-bottom:8px;">
+              <small id="farm-form-label" class="muted-sm">New Farm Record</small>
+              <button type="button" id="farm-cancel-edit" class="btn-mini del" hidden>Cancel Edit</button>
+            </div>
             <form id="farm-form" class="form-stack">
+              <input type="hidden" id="farm-edit-id" value="" />
               <input type="hidden" id="farm-type" value="expense" />
 
               <label>Date</label>
@@ -786,6 +858,7 @@
   <script src="js/menu.js"></script>
   <script src="js/loans.js"></script>
   <script src="js/farm.js"></script>
+  <script src="js/budget.js"></script>
   <script src="js/overview.js"></script>
   <script src="js/app.js"></script>
 </body>
