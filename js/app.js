@@ -136,19 +136,48 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   window.addEventListener('offline', () => UIModule.updateStatus());
 
-  // PWA Install button
-  let deferredPrompt;
+  // True PWA Install Detection (hides button once installed or in standalone mode)
+  let deferredPrompt = null;
   const installBtn = document.getElementById('install-btn');
+  const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  const hideInstallBtn = () => {
+    installBtn.hidden = true;
+    installBtn.style.display = 'none';
+  };
+
+  if (isStandalone()) {
+    hideInstallBtn();
+  }
+
   window.addEventListener('beforeinstallprompt', e => {
+    if (isStandalone()) {
+      hideInstallBtn();
+      return;
+    }
     e.preventDefault();
     deferredPrompt = e;
     installBtn.hidden = false;
+    installBtn.style.display = 'block';
   });
+
   installBtn.addEventListener('click', async () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
     deferredPrompt = null;
-    installBtn.hidden = true;
+    if (outcome === 'accepted') hideInstallBtn();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    hideInstallBtn();
+  });
+
+  window.matchMedia('(display-mode: standalone)').addEventListener('change', e => {
+    if (e.matches) hideInstallBtn();
   });
 
   // Service Worker
