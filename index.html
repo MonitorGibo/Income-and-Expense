@@ -44,6 +44,15 @@
         </div>
 
         <div class="menu-cards">
+          <button type="button" class="menu-card" data-app="overview">
+            <span class="menu-icon gold">◎</span>
+            <div class="menu-card-text">
+              <strong>Overall Summary</strong>
+              <small>All 3 workspaces & encrypted virtual cards</small>
+            </div>
+            <span class="menu-arrow">›</span>
+          </button>
+
           <button type="button" class="menu-card active" data-app="money">
             <span class="menu-icon purple">₱</span>
             <div class="menu-card-text">
@@ -75,10 +84,185 @@
     </div>
 
     <!-- ===================================================== -->
+    <!-- WORKSPACE 0: OVERALL SUMMARY + VIRTUAL CARD VAULT     -->
+    <!-- ===================================================== -->
+    <main id="app-overview" class="workspace">
+      <!-- TAB: SUMMARY -->
+      <section id="ov-tab-summary" class="ov-tab active">
+        <div class="top-pad">
+          <div class="balance-row">
+            <div>
+              <h2 id="ov-cash-on-hand" class="hero-num">₱0.00</h2>
+              <small class="muted-sm">Exact Cash on Hand (All Workspaces)</small>
+            </div>
+            <span class="tag-pill purple" id="ov-card-count">0 Cards</span>
+          </div>
+
+          <div class="hero-gradient-card overview">
+            <div class="grad-top">
+              <span class="grad-label">Total Combined Cashflow</span>
+              <span class="grad-pill">All 3 Apps</span>
+            </div>
+            <div class="grad-split">
+              <div>
+                <small>OVERALL INCOME</small>
+                <strong id="ov-total-income">₱0.00</strong>
+              </div>
+              <div class="align-right">
+                <small>OVERALL EXPENSE</small>
+                <strong id="ov-total-expense">₱0.00</strong>
+              </div>
+            </div>
+            <div class="grad-footer" id="ov-networth-note">Net worth after remaining debt: ₱0.00</div>
+          </div>
+
+          <!-- 3-Workspace Breakdown Cards -->
+          <div class="ov-mini-grid">
+            <div class="ov-stat-card">
+              <small>Money Tracker Net</small>
+              <strong id="ov-money-net">₱0.00</strong>
+              <span class="muted-xs" id="ov-money-sub">In ₱0 • Out ₱0</span>
+            </div>
+            <div class="ov-stat-card">
+              <small>Farm Net Profit</small>
+              <strong id="ov-farm-net">₱0.00</strong>
+              <span class="muted-xs" id="ov-farm-sub">In ₱0 • Out ₱0</span>
+            </div>
+            <div class="ov-stat-card">
+              <small>Loans Paid</small>
+              <strong id="ov-loan-paid">₱0.00</strong>
+              <span class="muted-xs" id="ov-loan-sub">Debt left: ₱0</span>
+            </div>
+            <div class="ov-stat-card">
+              <small>Custom Cards Total</small>
+              <strong id="ov-cards-total">₱0.00</strong>
+              <span class="muted-xs">Live Wallet Vault</span>
+            </div>
+          </div>
+
+          <div class="chart-card trend-card">
+            <div class="row-between">
+              <h3>Combined Breakdown</h3>
+              <span class="tag-pill teal">All Time</span>
+            </div>
+            <div class="chart-box sm">
+              <canvas id="overviewCombinedChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>My Live Cards</h3>
+            <button type="button" id="ov-go-cards-btn" class="tag-pill purple btn-like">Manage</button>
+          </div>
+          <div id="ov-preview-cards" class="h-scroll-cards"></div>
+        </div>
+      </section>
+
+      <!-- TAB: VIRTUAL CARDS VAULT -->
+      <section id="ov-tab-cards" class="ov-tab">
+        <div class="top-pad">
+          <div class="row-between" style="margin-bottom:12px;">
+            <div>
+              <h3>Live Wallet Vault</h3>
+              <small class="muted-sm">AES-256 Encrypted Credentials</small>
+            </div>
+            <button type="button" id="vault-lock-btn" class="tag-pill pink btn-like">🔒 Locked</button>
+          </div>
+
+          <div id="virtual-cards-list" class="vcard-stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB: ADD / EDIT CUSTOM CARD -->
+      <section id="ov-tab-add-card" class="ov-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="row-between" style="margin-bottom:10px;">
+              <h3 id="card-form-title">Add Virtual Card</h3>
+              <button type="button" id="card-cancel-edit" class="btn-mini del" hidden>Cancel</button>
+            </div>
+
+            <form id="card-form" class="form-stack">
+              <input type="hidden" id="card-edit-id" value="" />
+
+              <label>Card / Wallet Name</label>
+              <input type="text" id="card-name" placeholder="e.g. GCash, MariBank, BDO Savings" required />
+
+              <label>Balance / Amount (₱)</label>
+              <input type="number" id="card-balance" placeholder="0.00" step="0.01" required />
+
+              <label>Account / Card Number</label>
+              <input type="text" id="card-number" placeholder="e.g. 0917 123 4567 or 4532 •••• 8910" required />
+
+              <label>Username / Email (Encrypted)</label>
+              <input type="text" id="card-username" placeholder="Login username or email" autocomplete="off" />
+
+              <label>Password / PIN (Encrypted)</label>
+              <input type="password" id="card-password" placeholder="Login password or MPIN" autocomplete="new-password" />
+
+              <label>Card Theme</label>
+              <select id="card-theme">
+                <option value="aurora">Aurora Violet</option>
+                <option value="ocean">Ocean Cyan</option>
+                <option value="emerald">Emerald Green</option>
+                <option value="sunset">Sunset Pink</option>
+                <option value="obsidian">Obsidian Gold</option>
+              </select>
+
+              <label id="lbl-card-vault-pw">Master Vault Password</label>
+              <input type="password" id="card-vault-pw" placeholder="Used to encrypt username, password & acct no." autocomplete="new-password" required />
+              <small class="muted-xs">Saved encrypted on this device. Do not forget your master password — it cannot be recovered.</small>
+
+              <button type="submit" class="btn-gradient" id="btn-save-card">Save Encrypted Card</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Unlock Vault Modal -->
+      <div id="vault-unlock-overlay" class="menu-overlay" hidden>
+        <div class="menu-sheet">
+          <div class="sheet-handle"></div>
+          <div class="menu-header">
+            <div>
+              <h2>Unlock Vault</h2>
+              <p class="muted-sm">Enter your master password to view encrypted info</p>
+            </div>
+            <button type="button" id="close-unlock-btn" class="icon-btn sm">✕</button>
+          </div>
+          <form id="vault-unlock-form" class="form-stack">
+            <input type="password" id="unlock-pw-input" placeholder="Master Vault Password" required />
+            <small id="unlock-error" class="err-text" hidden></small>
+            <button type="submit" class="btn-gradient pink">Unlock & Decrypt</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Overall Summary Bottom Nav -->
+      <nav class="bottom-nav" data-nav="overview">
+        <button type="button" class="nav-btn active" data-ov-tab="ov-tab-summary">
+          <span class="nav-ico">◎</span><span>Summary</span>
+        </button>
+        <button type="button" class="nav-btn" data-ov-tab="ov-tab-cards">
+          <span class="nav-ico">▭</span><span>Cards</span>
+        </button>
+        <button type="button" class="nav-fab gold" data-ov-tab="ov-tab-add-card" aria-label="Add Custom Card">+</button>
+        <button type="button" class="nav-btn" id="ov-open-loans-btn">
+          <span class="nav-ico">◷</span><span>Loans</span>
+        </button>
+        <button type="button" class="nav-btn" id="ov-open-farm-btn">
+          <span class="nav-ico">✦</span><span>Farm</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- ===================================================== -->
     <!-- WORKSPACE 1: MONEY TRACKER                            -->
     <!-- ===================================================== -->
     <main id="app-money" class="workspace active">
-      <!-- Period Segmented Control -->
       <div class="top-pad">
         <div class="segmented" id="money-period-tabs">
           <button type="button" class="seg-btn" data-period="day">Day</button>
@@ -274,7 +458,6 @@
     <!-- WORKSPACE 2: LOAN MONITORING                          -->
     <!-- ===================================================== -->
     <main id="app-loans" class="workspace">
-      <!-- TAB: LOAN OVERVIEW -->
       <section id="loan-tab-overview" class="loan-tab active">
         <div class="top-pad">
           <div class="balance-row">
@@ -326,7 +509,6 @@
         </div>
       </section>
 
-      <!-- TAB: LOAN SCHEDULE -->
       <section id="loan-tab-schedule" class="loan-tab">
         <div class="top-pad">
           <div class="card-dark">
@@ -344,7 +526,6 @@
         </div>
       </section>
 
-      <!-- TAB: ADD LOAN / RECORD PAYMENT -->
       <section id="loan-tab-add" class="loan-tab">
         <div class="top-pad">
           <div class="card-dark">
@@ -353,7 +534,6 @@
               <button type="button" id="btn-loan-mode-pay" class="toggle-btn teal">✓ Record Pay</button>
             </div>
 
-            <!-- Add Loan Form -->
             <form id="loan-form" class="form-stack">
               <label>Lender / Loan Name</label>
               <input type="text" id="loan-name" placeholder="e.g. GLoan, Bank Loan, Coop" required />
@@ -380,7 +560,6 @@
               <button type="submit" class="btn-gradient pink">Save Loan & Generate Schedule</button>
             </form>
 
-            <!-- Record Manual Payment Form -->
             <form id="loan-pay-form" class="form-stack" hidden>
               <label>Select Loan</label>
               <select id="pay-loan-id" required></select>
@@ -409,7 +588,6 @@
         </div>
       </section>
 
-      <!-- TAB: ACTIVE LOANS LIST -->
       <section id="loan-tab-list" class="loan-tab">
         <div class="top-pad">
           <div class="card-dark">
@@ -419,7 +597,6 @@
         </div>
       </section>
 
-      <!-- TAB: PAYMENT HISTORY -->
       <section id="loan-tab-history" class="loan-tab">
         <div class="top-pad">
           <div class="card-dark">
@@ -429,7 +606,6 @@
         </div>
       </section>
 
-      <!-- Loans Bottom Nav -->
       <nav class="bottom-nav" data-nav="loans">
         <button type="button" class="nav-btn active" data-loan-tab="loan-tab-overview">
           <span class="nav-ico">◔</span><span>Overview</span>
@@ -451,7 +627,6 @@
     <!-- WORKSPACE 3: FARM MONITORING                          -->
     <!-- ===================================================== -->
     <main id="app-farm" class="workspace">
-      <!-- TAB: FARM OVERVIEW -->
       <section id="farm-tab-overview" class="farm-tab active">
         <div class="top-pad">
           <div class="balance-row">
@@ -503,7 +678,6 @@
         </div>
       </section>
 
-      <!-- TAB: FARM CROPS BREAKDOWN -->
       <section id="farm-tab-crops" class="farm-tab">
         <div class="top-pad">
           <div class="donut-hero compact">
@@ -527,7 +701,6 @@
         </div>
       </section>
 
-      <!-- TAB: ADD FARM RECORD -->
       <section id="farm-tab-add" class="farm-tab">
         <div class="top-pad">
           <div class="card-dark">
@@ -561,7 +734,6 @@
         </div>
       </section>
 
-      <!-- TAB: FARM HISTORY -->
       <section id="farm-tab-history" class="farm-tab">
         <div class="top-pad">
           <div class="card-dark">
@@ -579,7 +751,6 @@
         </div>
       </section>
 
-      <!-- Farm Bottom Nav -->
       <nav class="bottom-nav" data-nav="farm">
         <button type="button" class="nav-btn active" data-farm-tab="farm-tab-overview">
           <span class="nav-ico">⌂</span><span>Overview</span>
@@ -607,6 +778,7 @@
   <script src="js/menu.js"></script>
   <script src="js/loans.js"></script>
   <script src="js/farm.js"></script>
+  <script src="js/overview.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
