@@ -11,6 +11,7 @@
   "theme_color": "#1e1e2c",
   "icons": [
     {
+      
       "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
