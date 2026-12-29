@@ -10,6 +10,8 @@ const Config = {
   LOANS_KEY: 'ie_loans_v1',
   LOAN_PAYMENTS_KEY: 'ie_loan_payments_v1',
   FARM_KEY: 'ie_farm_records_v1',
+  CARDS_KEY: 'ie_virtual_cards_v1',
+  VAULT_CHECK_KEY: 'ie_vault_check_v1',
   WALLETS: ['GCash', 'MariBank', 'Uno Bank', 'Cash on Hand', 'Other'],
   HISTORY_LIMIT: 30
 };
