@@ -4,160 +4,599 @@
   <meta charset="UTF-8" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Income & Expense Tracker</title>
+  <meta name="theme-color" content="#1e1e2c" />
+  <title>Money, Loan & Farm Tracker</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <header class="top-bar">
-    <div>
-      <h1>Money Tracker</h1>
-      <span id="sync-status" class="badge offline">Offline</span>
+  <div class="phone-shell">
+    <!-- Top App Header -->
+    <header class="app-header">
+      <button type="button" id="header-left-btn" class="icon-btn" aria-label="Open Menu">
+        <span id="header-left-icon">☰</span>
+      </button>
+      <div class="header-center">
+        <h1 id="header-title">Money Tracker</h1>
+        <span id="sync-status" class="status-dot offline">Offline Mode</span>
+      </div>
+      <button type="button" id="header-right-btn" class="icon-btn" aria-label="Sync Now" title="Sync Now">
+        <span id="header-right-icon">↻</span>
+      </button>
+    </header>
+
+    <button id="install-btn" class="btn-install" hidden>Install App on Phone</button>
+
+    <!-- ===================================================== -->
+    <!-- APP MENU DRAWER / SWITCHER                            -->
+    <!-- ===================================================== -->
+    <div id="app-menu-overlay" class="menu-overlay" hidden>
+      <div class="menu-sheet">
+        <div class="sheet-handle"></div>
+        <div class="menu-header">
+          <div>
+            <h2>Workspaces</h2>
+            <p class="muted-sm">Choose a dedicated tracker view</p>
+          </div>
+          <button type="button" id="close-menu-btn" class="icon-btn sm">✕</button>
+        </div>
+
+        <div class="menu-cards">
+          <button type="button" class="menu-card active" data-app="money">
+            <span class="menu-icon purple">₱</span>
+            <div class="menu-card-text">
+              <strong>Money Tracker</strong>
+              <small>Income, expenses, wallets & net balance</small>
+            </div>
+            <span class="menu-arrow">›</span>
+          </button>
+
+          <button type="button" class="menu-card" data-app="loans">
+            <span class="menu-icon pink">◷</span>
+            <div class="menu-card-text">
+              <strong>Loan Monitoring</strong>
+              <small>Remaining debt & payment schedules</small>
+            </div>
+            <span class="menu-arrow">›</span>
+          </button>
+
+          <button type="button" class="menu-card" data-app="farm">
+            <span class="menu-icon teal">✦</span>
+            <div class="menu-card-text">
+              <strong>Farm Monitoring</strong>
+              <small>Crop costs, harvest income & profit</small>
+            </div>
+            <span class="menu-arrow">›</span>
+          </button>
+        </div>
+      </div>
     </div>
-    <button id="install-btn" class="btn-install" hidden>Install App</button>
-  </header>
 
-  <main class="container">
-    <!-- TAB 1: OVERALL DASHBOARD -->
-    <section id="tab-overall" class="tab-content active">
-      <div class="summary-grid">
-        <div class="card glass income">
-          <small>Total Income</small>
-          <h2 id="overall-income">₱0.00</h2>
-        </div>
-        <div class="card glass expense">
-          <small>Total Expense</small>
-          <h2 id="overall-expense">₱0.00</h2>
-        </div>
-        <div class="card glass balance">
-          <small>Overall Balance (Lahat ng Pera)</small>
-          <h2 id="overall-balance">₱0.00</h2>
+    <!-- ===================================================== -->
+    <!-- WORKSPACE 1: MONEY TRACKER                            -->
+    <!-- ===================================================== -->
+    <main id="app-money" class="workspace active">
+      <!-- Period Segmented Control -->
+      <div class="top-pad">
+        <div class="segmented" id="money-period-tabs">
+          <button type="button" class="seg-btn" data-period="day">Day</button>
+          <button type="button" class="seg-btn active" data-period="month">Month</button>
+          <button type="button" class="seg-btn" data-period="all">Year / All</button>
         </div>
       </div>
 
-      <div class="card glass">
-        <h3>Income vs Expense (Bar Chart)</h3>
-        <canvas id="overallBarChart"></canvas>
-      </div>
+      <!-- TAB 1: OVERALL -->
+      <section id="tab-overall" class="tab-content active">
+        <div class="top-pad">
+          <div class="balance-row">
+            <div>
+              <h2 id="overall-balance" class="hero-num">₱0.00</h2>
+              <small class="muted-sm">Net Balance</small>
+            </div>
+            <input type="month" id="money-month-picker" class="pill-select" />
+          </div>
 
-      <div class="card glass">
-        <h3>Quick Wallet Summary</h3>
-        <div id="overall-wallet-list" class="wallet-grid"></div>
-      </div>
-    </section>
+          <div class="hero-gradient-card money">
+            <div class="grad-top">
+              <span class="grad-label">Cashflow Overview</span>
+              <span class="grad-pill" id="overall-period-label">This Month</span>
+            </div>
+            <div class="grad-split">
+              <div>
+                <small>TOTAL INCOME</small>
+                <strong id="overall-income">₱0.00</strong>
+              </div>
+              <div class="align-right">
+                <small>TOTAL EXPENSE</small>
+                <strong id="overall-expense">₱0.00</strong>
+              </div>
+            </div>
+            <div class="grad-footer" id="overall-savings-note">Track income & expenses daily</div>
+          </div>
 
-    <!-- TAB 2: INCOME DASHBOARD -->
-    <section id="tab-income" class="tab-content">
-      <div class="card glass income">
-        <small>Total Income</small>
-        <h2 id="inc-total">₱0.00</h2>
-      </div>
-
-      <div class="card glass">
-        <h3>Wallets & Banks (Balanseng Natitira)</h3>
-        <div id="wallet-cards" class="wallet-grid"></div>
-      </div>
-
-      <div class="card glass">
-        <h3>Saan Malaki ang Kita (Malaki Pababa)</h3>
-        <ul id="income-rank-list" class="rank-list"></ul>
-      </div>
-
-      <div class="card glass">
-        <h3>Income Breakdown (Pie)</h3>
-        <canvas id="incomePieChart"></canvas>
-      </div>
-    </section>
-
-    <!-- TAB 3: EXPENSE DASHBOARD -->
-    <section id="tab-expense" class="tab-content">
-      <div class="card glass expense">
-        <small>Total Expense</small>
-        <h2 id="exp-total">₱0.00</h2>
-      </div>
-
-      <div class="card glass">
-        <h3>Saan Malaki ang Gastos (Malaki Pababa)</h3>
-        <ul id="expense-rank-list" class="rank-list"></ul>
-      </div>
-
-      <div class="card glass">
-        <h3>Expense Breakdown (Pie)</h3>
-        <canvas id="expensePieChart"></canvas>
-      </div>
-    </section>
-
-    <!-- TAB 4: ADD TRANSACTION -->
-    <section id="tab-add" class="tab-content">
-      <div class="card glass">
-        <div class="type-toggle">
-          <button type="button" id="btn-mode-income" class="toggle-btn active income">+ Income</button>
-          <button type="button" id="btn-mode-expense" class="toggle-btn expense">- Expense</button>
+          <div class="chart-card trend-card">
+            <div class="row-between">
+              <h3>Income Trend</h3>
+              <span class="tag-pill purple">Cashflow</span>
+            </div>
+            <div class="chart-box sm">
+              <canvas id="overallBarChart"></canvas>
+            </div>
+          </div>
         </div>
 
-        <form id="tx-form" class="form-stack">
-          <input type="hidden" id="tx-type" value="income" />
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>Your Wallets</h3>
+            <span class="muted-sm">Live Balance</span>
+          </div>
+          <div id="overall-wallet-list" class="h-scroll-cards"></div>
+        </div>
+      </section>
 
-          <label>Date</label>
-          <input type="date" id="tx-date" required />
+      <!-- TAB 2: INCOME -->
+      <section id="tab-income" class="tab-content">
+        <div class="top-pad">
+          <div class="donut-hero">
+            <div class="donut-wrap">
+              <canvas id="incomePieChart"></canvas>
+              <div class="donut-center">
+                <strong id="inc-total">₱0.00</strong>
+                <small>Total Income</small>
+              </div>
+            </div>
+          </div>
 
-          <label id="lbl-wallet">Saan Pumasok (Wallet / Bank)</label>
-          <select id="tx-wallet" required>
-            <option value="GCash">GCash</option>
-            <option value="MariBank">MariBank</option>
-            <option value="Uno Bank">Uno Bank</option>
-            <option value="Cash on Hand">Cash on Hand</option>
-            <option value="Iba pa">Iba pa</option>
-          </select>
-
-          <label id="lbl-category">Category (Pinagmulan ng Kita)</label>
-          <input type="text" id="tx-category" placeholder="hal. Sahod, Benta, Side Hustle" required />
-
-          <label>Amount (₱)</label>
-          <input type="number" id="tx-amount" placeholder="0.00" step="0.01" min="0.01" required />
-
-          <label>Remarks (Kung ano ito)</label>
-          <input type="text" id="tx-desc" placeholder="Detalye / Remarks" />
-
-          <button type="submit" id="btn-save" class="btn-primary">I-save ang Income</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- TAB 5: HISTORY (Auto-hide 30 + Search) -->
-    <section id="tab-history" class="tab-content">
-      <div class="card glass">
-        <div class="row-between">
-          <h3>History</h3>
-          <button id="sync-now-btn" class="btn-small">Sync Now</button>
+          <div class="card-dark">
+            <h3>Wallets & Banks</h3>
+            <div id="wallet-cards" class="wallet-grid"></div>
+          </div>
         </div>
 
-        <input type="search" id="search-input" placeholder="Maghanap ng category, wallet, remarks, date..." class="search-box" />
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>Top Income Sources</h3>
+            <span class="muted-sm">Highest First</span>
+          </div>
+          <ul id="income-rank-list" class="rank-list"></ul>
+        </div>
+      </section>
 
-        <div class="filter-pills">
-          <button class="pill active" data-filter="all">Lahat</button>
-          <button class="pill" data-filter="income">Income</button>
-          <button class="pill" data-filter="expense">Expense</button>
+      <!-- TAB 3: EXPENSE -->
+      <section id="tab-expense" class="tab-content">
+        <div class="top-pad">
+          <div class="donut-hero">
+            <div class="donut-wrap">
+              <canvas id="expensePieChart"></canvas>
+              <div class="donut-center">
+                <strong id="exp-total">₱0.00</strong>
+                <small>Total Expense</small>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <ul id="tx-list" class="tx-list"></ul>
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>Top Expense Monitor</h3>
+            <span class="muted-sm">Highest First</span>
+          </div>
+          <ul id="expense-rank-list" class="rank-list"></ul>
+        </div>
+      </section>
 
-        <button id="toggle-history-btn" class="btn-outline" hidden>Ipakita Lahat</button>
-      </div>
-    </section>
-  </main>
+      <!-- TAB 4: ADD TRANSACTION -->
+      <section id="tab-add" class="tab-content">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="type-toggle">
+              <button type="button" id="btn-mode-income" class="toggle-btn active income">+ Income</button>
+              <button type="button" id="btn-mode-expense" class="toggle-btn expense">- Expense</button>
+            </div>
 
-  <!-- Mobile Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="tab-overall">Overall</button>
-    <button class="nav-btn" data-tab="tab-income">Income</button>
-    <button class="nav-btn" data-tab="tab-add">+ Add</button>
-    <button class="nav-btn" data-tab="tab-expense">Expense</button>
-    <button class="nav-btn" data-tab="tab-history">History</button>
-  </nav>
+            <form id="tx-form" class="form-stack">
+              <input type="hidden" id="tx-type" value="income" />
+
+              <label>Date</label>
+              <input type="date" id="tx-date" required />
+
+              <label id="lbl-wallet">Wallet / Bank (Received In)</label>
+              <select id="tx-wallet" required>
+                <option value="GCash">GCash</option>
+                <option value="MariBank">MariBank</option>
+                <option value="Uno Bank">Uno Bank</option>
+                <option value="Cash on Hand">Cash on Hand</option>
+                <option value="Other">Other</option>
+              </select>
+
+              <label id="lbl-category">Category (Income Source)</label>
+              <input type="text" id="tx-category" placeholder="e.g. Salary, Sales, Side Hustle" required />
+
+              <label>Amount (₱)</label>
+              <input type="number" id="tx-amount" placeholder="0.00" step="0.01" min="0.01" required />
+
+              <label>Remarks (Optional)</label>
+              <input type="text" id="tx-desc" placeholder="Notes / details" />
+
+              <button type="submit" id="btn-save" class="btn-gradient">Save Income</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: HISTORY -->
+      <section id="tab-history" class="tab-content">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="row-between">
+              <h3>Transaction History</h3>
+              <button type="button" id="sync-now-btn" class="tag-pill purple btn-like">Sync Now</button>
+            </div>
+
+            <input type="search" id="search-input" placeholder="Search category, wallet, remarks, date..." class="search-box" />
+
+            <div class="filter-pills">
+              <button type="button" class="pill active" data-filter="all">All</button>
+              <button type="button" class="pill" data-filter="income">Income</button>
+              <button type="button" class="pill" data-filter="expense">Expense</button>
+            </div>
+
+            <ul id="tx-list" class="tx-list"></ul>
+            <button type="button" id="toggle-history-btn" class="btn-outline" hidden>Show All</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Curved Bottom Nav with Center FAB -->
+      <nav class="bottom-nav" data-nav="money">
+        <button type="button" class="nav-btn active" data-tab="tab-overall">
+          <span class="nav-ico">⌂</span><span>Home</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="tab-income">
+          <span class="nav-ico">◔</span><span>Income</span>
+        </button>
+        <button type="button" class="nav-fab" data-tab="tab-add" aria-label="Add Transaction">+</button>
+        <button type="button" class="nav-btn" data-tab="tab-expense">
+          <span class="nav-ico">◈</span><span>Expense</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="tab-history">
+          <span class="nav-ico">▤</span><span>History</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- WORKSPACE 2: LOAN MONITORING                          -->
+    <!-- ===================================================== -->
+    <main id="app-loans" class="workspace">
+      <!-- TAB: LOAN OVERVIEW -->
+      <section id="loan-tab-overview" class="loan-tab active">
+        <div class="top-pad">
+          <div class="balance-row">
+            <div>
+              <h2 id="loan-total-remaining" class="hero-num">₱0.00</h2>
+              <small class="muted-sm">Remaining Debt</small>
+            </div>
+            <span class="tag-pill pink" id="loan-active-count">0 Active</span>
+          </div>
+
+          <div class="hero-gradient-card loans">
+            <div class="grad-top">
+              <span class="grad-label">Debt Repayment Progress</span>
+              <span class="grad-pill" id="loan-next-due-badge">No Due Dates</span>
+            </div>
+            <div class="grad-split">
+              <div>
+                <small>TOTAL PAID</small>
+                <strong id="loan-total-paid">₱0.00</strong>
+              </div>
+              <div class="align-right">
+                <small>TOTAL PAYABLE</small>
+                <strong id="loan-total-amount">₱0.00</strong>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="loan-overall-bar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="donut-hero compact">
+            <div class="donut-wrap sm">
+              <canvas id="loanProgressChart"></canvas>
+              <div class="donut-center">
+                <strong id="loan-paid-pct">0%</strong>
+                <small>Paid Off</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>Upcoming Schedule</h3>
+            <span class="muted-sm">Next Payments</span>
+          </div>
+          <ul id="loan-upcoming-list" class="tx-list"></ul>
+        </div>
+      </section>
+
+      <!-- TAB: LOAN SCHEDULE -->
+      <section id="loan-tab-schedule" class="loan-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="row-between">
+              <h3>Payment Schedule</h3>
+              <span class="muted-sm">Tap Mark Paid</span>
+            </div>
+            <div class="filter-pills">
+              <button type="button" class="pill loan-sched-pill active" data-sched="upcoming">Upcoming</button>
+              <button type="button" class="pill loan-sched-pill" data-sched="overdue">Overdue</button>
+              <button type="button" class="pill loan-sched-pill" data-sched="paid">Paid</button>
+            </div>
+            <ul id="loan-schedule-list" class="tx-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ADD LOAN / RECORD PAYMENT -->
+      <section id="loan-tab-add" class="loan-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="type-toggle">
+              <button type="button" id="btn-loan-mode-new" class="toggle-btn active purple">+ New Loan</button>
+              <button type="button" id="btn-loan-mode-pay" class="toggle-btn teal">✓ Record Pay</button>
+            </div>
+
+            <!-- Add Loan Form -->
+            <form id="loan-form" class="form-stack">
+              <label>Lender / Loan Name</label>
+              <input type="text" id="loan-name" placeholder="e.g. GLoan, Bank Loan, Coop" required />
+
+              <label>Total Payable Amount (₱)</label>
+              <input type="number" id="loan-total" placeholder="0.00" step="0.01" min="0.01" required />
+
+              <label>Number of Installments</label>
+              <input type="number" id="loan-terms" placeholder="e.g. 6" min="1" max="120" value="6" required />
+
+              <label>Payment Frequency</label>
+              <select id="loan-freq">
+                <option value="monthly">Monthly</option>
+                <option value="biweekly">Every 15 Days</option>
+                <option value="weekly">Weekly</option>
+              </select>
+
+              <label>First Due Date</label>
+              <input type="date" id="loan-start-date" required />
+
+              <label>Notes (Optional)</label>
+              <input type="text" id="loan-notes" placeholder="Interest rate, account ref, etc." />
+
+              <button type="submit" class="btn-gradient pink">Save Loan & Generate Schedule</button>
+            </form>
+
+            <!-- Record Manual Payment Form -->
+            <form id="loan-pay-form" class="form-stack" hidden>
+              <label>Select Loan</label>
+              <select id="pay-loan-id" required></select>
+
+              <label>Payment Amount (₱)</label>
+              <input type="number" id="pay-amount" placeholder="0.00" step="0.01" min="0.01" required />
+
+              <label>Payment Date</label>
+              <input type="date" id="pay-date" required />
+
+              <label>Paid From (Wallet)</label>
+              <select id="pay-wallet">
+                <option value="GCash">GCash</option>
+                <option value="MariBank">MariBank</option>
+                <option value="Uno Bank">Uno Bank</option>
+                <option value="Cash on Hand">Cash on Hand</option>
+                <option value="Other">Other</option>
+              </select>
+
+              <label>Notes (Optional)</label>
+              <input type="text" id="pay-notes" placeholder="Receipt / ref no." />
+
+              <button type="submit" class="btn-gradient teal">Record Payment</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ACTIVE LOANS LIST -->
+      <section id="loan-tab-list" class="loan-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <h3>My Loans</h3>
+            <ul id="loan-cards-list" class="tx-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PAYMENT HISTORY -->
+      <section id="loan-tab-history" class="loan-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <h3>Payment History</h3>
+            <ul id="loan-payment-list" class="tx-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loans Bottom Nav -->
+      <nav class="bottom-nav" data-nav="loans">
+        <button type="button" class="nav-btn active" data-loan-tab="loan-tab-overview">
+          <span class="nav-ico">◔</span><span>Overview</span>
+        </button>
+        <button type="button" class="nav-btn" data-loan-tab="loan-tab-schedule">
+          <span class="nav-ico">◷</span><span>Schedule</span>
+        </button>
+        <button type="button" class="nav-fab pink" data-loan-tab="loan-tab-add" aria-label="Add Loan or Payment">+</button>
+        <button type="button" class="nav-btn" data-loan-tab="loan-tab-list">
+          <span class="nav-ico">▣</span><span>Loans</span>
+        </button>
+        <button type="button" class="nav-btn" data-loan-tab="loan-tab-history">
+          <span class="nav-ico">▤</span><span>Paid</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- WORKSPACE 3: FARM MONITORING                          -->
+    <!-- ===================================================== -->
+    <main id="app-farm" class="workspace">
+      <!-- TAB: FARM OVERVIEW -->
+      <section id="farm-tab-overview" class="farm-tab active">
+        <div class="top-pad">
+          <div class="balance-row">
+            <div>
+              <h2 id="farm-net-profit" class="hero-num">₱0.00</h2>
+              <small class="muted-sm">Net Farm Profit</small>
+            </div>
+            <select id="farm-crop-filter" class="pill-select">
+              <option value="all">All Crops</option>
+            </select>
+          </div>
+
+          <div class="hero-gradient-card farm">
+            <div class="grad-top">
+              <span class="grad-label">Crop Profit & Cost</span>
+              <span class="grad-pill" id="farm-crop-badge">All Crops</span>
+            </div>
+            <div class="grad-split">
+              <div>
+                <small>HARVEST INCOME</small>
+                <strong id="farm-total-income">₱0.00</strong>
+              </div>
+              <div class="align-right">
+                <small>CROP EXPENSES</small>
+                <strong id="farm-total-expense">₱0.00</strong>
+              </div>
+            </div>
+            <div class="grad-footer" id="farm-roi-note">Add crop expenses & harvest sales</div>
+          </div>
+
+          <div class="chart-card trend-card">
+            <div class="row-between">
+              <h3>Cost vs Harvest Breakdown</h3>
+              <span class="tag-pill teal">Farm</span>
+            </div>
+            <div class="chart-box sm">
+              <canvas id="farmTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>Active Crops</h3>
+            <span class="muted-sm">Profit per Crop</span>
+          </div>
+          <div id="farm-crop-cards" class="h-scroll-cards"></div>
+        </div>
+      </section>
+
+      <!-- TAB: FARM CROPS BREAKDOWN -->
+      <section id="farm-tab-crops" class="farm-tab">
+        <div class="top-pad">
+          <div class="donut-hero compact">
+            <div class="donut-wrap sm">
+              <canvas id="farmCostPieChart"></canvas>
+              <div class="donut-center">
+                <strong id="farm-cost-center">₱0.00</strong>
+                <small>Crop Cost</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="row-between">
+            <h3>Top Expense Categories</h3>
+            <span class="muted-sm">Highest First</span>
+          </div>
+          <ul id="farm-expense-rank" class="rank-list"></ul>
+        </div>
+      </section>
+
+      <!-- TAB: ADD FARM RECORD -->
+      <section id="farm-tab-add" class="farm-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <div class="type-toggle">
+              <button type="button" id="btn-farm-mode-expense" class="toggle-btn active expense">- Crop Expense</button>
+              <button type="button" id="btn-farm-mode-income" class="toggle-btn income">+ Harvest Income</button>
+            </div>
+
+            <form id="farm-form" class="form-stack">
+              <input type="hidden" id="farm-type" value="expense" />
+
+              <label>Date</label>
+              <input type="date" id="farm-date" required />
+
+              <label>Crop / Batch Name</label>
+              <input type="text" id="farm-crop" list="farm-crop-datalist" placeholder="e.g. Eggplant Batch 1, Chili, Tomato" required />
+              <datalist id="farm-crop-datalist"></datalist>
+
+              <label id="lbl-farm-cat">Category (Expense Type)</label>
+              <input type="text" id="farm-category" placeholder="e.g. Fertilizer, Seeds, Labor, Pesticide" required />
+
+              <label>Amount (₱)</label>
+              <input type="number" id="farm-amount" placeholder="0.00" step="0.01" min="0.01" required />
+
+              <label>Remarks / Qty (Optional)</label>
+              <input type="text" id="farm-desc" placeholder="e.g. 3 bags urea / 45 kg harvest" />
+
+              <button type="submit" id="btn-farm-save" class="btn-gradient teal">Save Crop Expense</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: FARM HISTORY -->
+      <section id="farm-tab-history" class="farm-tab">
+        <div class="top-pad">
+          <div class="card-dark">
+            <h3>Farm Records</h3>
+            <input type="search" id="farm-search" placeholder="Search crop, category, remarks, date..." class="search-box" />
+
+            <div class="filter-pills">
+              <button type="button" class="pill farm-filter-pill active" data-farm-filter="all">All</button>
+              <button type="button" class="pill farm-filter-pill" data-farm-filter="income">Income</button>
+              <button type="button" class="pill farm-filter-pill" data-farm-filter="expense">Expense</button>
+            </div>
+
+            <ul id="farm-tx-list" class="tx-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Farm Bottom Nav -->
+      <nav class="bottom-nav" data-nav="farm">
+        <button type="button" class="nav-btn active" data-farm-tab="farm-tab-overview">
+          <span class="nav-ico">⌂</span><span>Overview</span>
+        </button>
+        <button type="button" class="nav-btn" data-farm-tab="farm-tab-crops">
+          <span class="nav-ico">◔</span><span>Costs</span>
+        </button>
+        <button type="button" class="nav-fab teal" data-farm-tab="farm-tab-add" aria-label="Add Farm Record">+</button>
+        <button type="button" class="nav-btn" data-farm-tab="farm-tab-history">
+          <span class="nav-ico">▤</span><span>History</span>
+        </button>
+        <button type="button" class="nav-btn" id="farm-open-menu-btn">
+          <span class="nav-ico">☰</span><span>Menu</span>
+        </button>
+      </nav>
+    </main>
+  </div>
 
   <!-- Modular JS -->
   <script src="js/config.js"></script>
@@ -165,6 +604,9 @@
   <script src="js/sync.js"></script>
   <script src="js/chart.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/loans.js"></script>
+  <script src="js/farm.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
