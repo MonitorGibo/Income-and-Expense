@@ -1,28 +1,49 @@
-function getLocalDateString() {
-  const now = new Date();
-  const offsetMs = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime() - offsetMs).toISOString().split('T')[0];
-}
-
 document.addEventListener('DOMContentLoaded', () => {
+  const today = UIModule.getLocalDateString();
   const dateInput = document.getElementById('tx-date');
-  dateInput.value = getLocalDateString();
+  const monthPicker = document.getElementById('money-month-picker');
+
+  dateInput.value = today;
+  monthPicker.value = today.slice(0, 7);
+  UIModule.selectedMonth = monthPicker.value;
 
   UIModule.updateStatus();
   UIModule.render(StorageModule.getAll());
+
+  // Initialize Menu, Loans, and Farm modules
+  MenuModule.init();
+  LoansModule.init();
+  FarmModule.init();
 
   // Initial sync & pull on startup if online
   if (navigator.onLine) {
     SyncModule.syncPending().then(() => SyncModule.pullRemote());
   }
 
-  // Tab navigation
-  document.querySelectorAll('.nav-btn').forEach(btn => {
+  // Period segmented control (Day | Month | Year / All)
+  document.querySelectorAll('#money-period-tabs .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.nav-btn, .tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('#money-period-tabs .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      UIModule.periodMode = btn.dataset.period;
+      monthPicker.hidden = UIModule.periodMode !== 'month';
+      UIModule.render(StorageModule.getAll());
+    });
+  });
+
+  monthPicker.addEventListener('change', e => {
+    UIModule.selectedMonth = e.target.value;
+    UIModule.render(StorageModule.getAll());
+  });
+
+  // Money Tracker bottom navigation
+  document.querySelectorAll('[data-nav="money"] [data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-nav="money"] .nav-btn').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('#app-money .tab-content').forEach(el => el.classList.remove('active'));
+      if (!btn.classList.contains('nav-fab')) btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
-      ChartModule.resizeCharts();
+      setTimeout(() => ChartModule.resizeCharts(), 40);
     });
   });
 
@@ -40,17 +61,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mode === 'income') {
       btnInc.classList.add('active');
       btnExp.classList.remove('active');
-      lblWallet.textContent = 'Saan Pumasok (Wallet / Bank)';
-      lblCat.textContent = 'Category (Pinagmulan ng Kita)';
-      catInput.placeholder = 'hal. Sahod, Benta, Side Hustle';
-      btnSave.textContent = 'I-save ang Income';
+      lblWallet.textContent = 'Wallet / Bank (Received In)';
+      lblCat.textContent = 'Category (Income Source)';
+      catInput.placeholder = 'e.g. Salary, Sales, Side Hustle';
+      btnSave.textContent = 'Save Income';
     } else {
       btnExp.classList.add('active');
       btnInc.classList.remove('active');
-      lblWallet.textContent = 'Saan Kinuha (Wallet / Bank)';
-      lblCat.textContent = 'Category (Saan Ginastos)';
-      catInput.placeholder = 'hal. Pagkain, Pamasahe, Bills';
-      btnSave.textContent = 'I-save ang Expense';
+      lblWallet.textContent = 'Wallet / Bank (Paid From)';
+      lblCat.textContent = 'Category (Expense Type)';
+      catInput.placeholder = 'e.g. Food, Transport, Bills';
+      btnSave.textContent = 'Save Expense';
     }
   }
   btnInc.addEventListener('click', () => setMode('income'));
@@ -71,12 +92,12 @@ document.addEventListener('DOMContentLoaded', () => {
         amount: parseFloat(document.getElementById('tx-amount').value),
         category: catInput.value.trim(),
         description: document.getElementById('tx-desc').value.trim(),
-        date: dateInput.value || getLocalDateString()
+        date: dateInput.value || UIModule.getLocalDateString()
       };
       StorageModule.add(tx);
       e.target.reset();
       typeInput.value = tx.type;
-      dateInput.value = getLocalDateString();
+      dateInput.value = UIModule.getLocalDateString();
       UIModule.render(StorageModule.getAll());
       await SyncModule.syncPending();
     } finally {
@@ -90,9 +111,9 @@ document.addEventListener('DOMContentLoaded', () => {
     UIModule.renderHistory(StorageModule.getAll());
   });
 
-  document.querySelectorAll('.pill').forEach(pill => {
+  document.querySelectorAll('#tab-history .pill').forEach(pill => {
     pill.addEventListener('click', () => {
-      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('#tab-history .pill').forEach(p => p.classList.remove('active'));
       pill.classList.add('active');
       UIModule.filterType = pill.dataset.filter;
       UIModule.renderHistory(StorageModule.getAll());
@@ -104,15 +125,16 @@ document.addEventListener('DOMContentLoaded', () => {
     UIModule.renderHistory(StorageModule.getAll());
   });
 
-  // Auto-sync when online
+  // Header right sync button & History sync button
+  const triggerSync = () => SyncModule.syncPending().then(() => SyncModule.pullRemote());
+  document.getElementById('header-right-btn').addEventListener('click', triggerSync);
+  document.getElementById('sync-now-btn').addEventListener('click', triggerSync);
+
   window.addEventListener('online', () => {
     UIModule.updateStatus();
-    SyncModule.syncPending().then(() => SyncModule.pullRemote());
+    triggerSync();
   });
   window.addEventListener('offline', () => UIModule.updateStatus());
-  document.getElementById('sync-now-btn').addEventListener('click', () => {
-    SyncModule.syncPending().then(() => SyncModule.pullRemote());
-  });
 
   // PWA Install button
   let deferredPrompt;
