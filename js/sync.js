@@ -19,7 +19,6 @@ const SyncModule = {
     return StorageModule.getQueue().length + StorageModule.getSyncOps().length;
   },
 
-  // Queue any existing local-only records (saved before v10) that are missing from Supabase
   queueMissingLocal(tableName, storageKey, remoteRows) {
     const localList = StorageModule.getList(storageKey);
     if (!localList.length) return 0;
@@ -64,14 +63,14 @@ const SyncModule = {
 
     this.isSyncing = true;
     this.lastError = '';
-    UIModule.updateStatus('Syncing...', 'online');
+    UIModule.updateStatus('Syncing...', 'syncing');
 
     let hadError = false;
     let syncedCount = 0;
     const errors = [];
 
     try {
-      // 1. Push Money Tracker transactions
+      // 1. Push Money Tracker transactions upserts
       if (txQueue.length) {
         const sentIds = txQueue.map(item => String(item.id));
         const res = await fetch(`${Config.SUPABASE_URL}/rest/v1/${Config.TABLE_NAME}`, {
@@ -86,13 +85,11 @@ const SyncModule = {
         } else {
           hadError = true;
           const errText = await res.text().catch(() => '');
-          const msg = `${Config.TABLE_NAME} (${res.status}): ${errText.slice(0, 120)}`;
-          errors.push(msg);
-          console.error('Transactions sync failed:', msg);
+          errors.push(`${Config.TABLE_NAME} (${res.status}): ${errText.slice(0, 120)}`);
         }
       }
 
-      // 2. Push Loans, Loan Payments, Farm Records & Encrypted Virtual Cards ops
+      // 2. Push ops (deletes for transactions + upsert/delete for loans, loan_payments, farm, cards, budgets)
       if (opsQueue.length) {
         const doneKeys = [];
         for (const item of opsQueue) {
@@ -121,7 +118,6 @@ const SyncModule = {
               const errText = await res.text().catch(() => '');
               const msg = `${item.table} ${item.op} (${res.status}): ${errText.slice(0, 120)}`;
               if (!errors.includes(msg)) errors.push(msg);
-              console.error('Sync failed:', msg);
             }
           } catch (err) {
             hadError = true;
@@ -139,14 +135,11 @@ const SyncModule = {
         return { ok: false, count: syncedCount, error: this.lastError };
       }
 
-      UIModule.updateStatus(
-        remaining ? `Online • Pending: ${remaining}` : 'Online • Synced',
-        'online'
-      );
+      UIModule.updateStatus(remaining ? `Pending: ${remaining}` : 'Online', 'online');
       return { ok: true, count: syncedCount };
     } catch (err) {
       this.lastError = err.message;
-      UIModule.updateStatus(`Sync Failed (${this.pendingCount()} pending)`, 'offline');
+      UIModule.updateStatus(`Sync Failed`, 'offline');
       if (manual) alert(`Sync Error:\n${err.message}`);
       return { ok: false, error: err.message };
     } finally {
@@ -162,7 +155,6 @@ const SyncModule = {
     });
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      console.warn(`Pull ${tableName} failed (${res.status}):`, errText);
       return { ok: false, status: res.status, error: errText, rows: null };
     }
     return { ok: true, status: res.status, error: '', rows: await res.json() };
@@ -174,15 +166,15 @@ const SyncModule = {
     }
 
     try {
-      const [txRes, loanRes, payRes, farmRes, cardRes] = await Promise.all([
+      const [txRes, loanRes, payRes, farmRes, cardRes, budRes] = await Promise.all([
         this.fetchTable(Config.TABLE_NAME, 'date.desc'),
         this.fetchTable(Config.LOANS_TABLE, 'start_date.desc'),
         this.fetchTable(Config.LOAN_PAYMENTS_TABLE, 'date.desc'),
         this.fetchTable(Config.FARM_TABLE, 'date.desc'),
-        this.fetchTable(Config.CARDS_TABLE, 'name.asc')
+        this.fetchTable(Config.CARDS_TABLE, 'name.asc'),
+        this.fetchTable(Config.BUDGETS_TABLE, 'name.asc')
       ]);
 
-      // Backfill any older local records missing from Supabase so nothing stays trapped on one device
       let backfilled = 0;
       if (txRes.ok) {
         backfilled += this.queueMissingLocal(Config.TABLE_NAME, Config.STORAGE_KEY, txRes.rows);
@@ -204,15 +196,19 @@ const SyncModule = {
         backfilled += this.queueMissingLocal(Config.CARDS_TABLE, Config.CARDS_KEY, cardRes.rows);
         StorageModule.mergeRemoteList(Config.CARDS_KEY, Config.CARDS_TABLE, cardRes.rows);
       }
+      if (budRes.ok) {
+        backfilled += this.queueMissingLocal(Config.BUDGETS_TABLE, Config.BUDGETS_KEY, budRes.rows);
+        StorageModule.mergeRemoteList(Config.BUDGETS_KEY, Config.BUDGETS_TABLE, budRes.rows);
+      }
 
-      // Report missing tables / RLS errors clearly when user taps Sync manually
       const pullErrors = [];
       [
         [Config.TABLE_NAME, txRes],
         [Config.LOANS_TABLE, loanRes],
         [Config.LOAN_PAYMENTS_TABLE, payRes],
         [Config.FARM_TABLE, farmRes],
-        [Config.CARDS_TABLE, cardRes]
+        [Config.CARDS_TABLE, cardRes],
+        [Config.BUDGETS_TABLE, budRes]
       ].forEach(([name, r]) => {
         if (!r.ok) pullErrors.push(`${name} (${r.status}): ${String(r.error).slice(0, 100)}`);
       });
@@ -220,6 +216,7 @@ const SyncModule = {
       UIModule.render(StorageModule.getAll());
       if (typeof LoansModule !== 'undefined') LoansModule.render();
       if (typeof FarmModule !== 'undefined') FarmModule.render();
+      if (typeof BudgetModule !== 'undefined') BudgetModule.render();
       if (typeof OverviewModule !== 'undefined') OverviewModule.render();
 
       if (backfilled > 0) {
@@ -230,7 +227,6 @@ const SyncModule = {
 
       return { ok: pullErrors.length === 0, backfilled, errors: pullErrors };
     } catch (err) {
-      console.warn('Pull failed:', err);
       if (manual) alert(`Pull Error:\n${err.message}`);
       return { ok: false, error: err.message };
     }
