@@ -10,10 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
   UIModule.updateStatus();
   UIModule.render(StorageModule.getAll());
 
-  // Initialize Menu, Loans, and Farm modules
+  // Initialize Menu, Loans, Farm, and Overall Summary modules
   MenuModule.init();
   LoansModule.init();
   FarmModule.init();
+  OverviewModule.init();
 
   // Initial sync & pull on startup if online
   if (navigator.onLine) {
