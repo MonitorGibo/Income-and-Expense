@@ -1,7 +1,7 @@
 const SyncModule = {
   isSyncing: false,
+  lastError: '',
 
-  // Only include Authorization: Bearer for legacy JWT keys (eyJ...); sb_publishable_ uses apikey header cleanly
   getHeaders(extra = {}) {
     const key = Config.SUPABASE_ANON_KEY;
     const headers = {
@@ -19,7 +19,35 @@ const SyncModule = {
     return StorageModule.getQueue().length + StorageModule.getSyncOps().length;
   },
 
-  async syncPending() {
+  // Queue any existing local-only records (saved before v10) that are missing from Supabase
+  queueMissingLocal(tableName, storageKey, remoteRows) {
+    const localList = StorageModule.getList(storageKey);
+    if (!localList.length) return 0;
+
+    const remoteIds = new Set((remoteRows || []).map(r => String(r.id)));
+    const pendingDeleteIds = new Set(
+      StorageModule.getSyncOps()
+        .filter(o => o.table === tableName && o.op === 'delete')
+        .map(o => String(o.data.id))
+    );
+
+    let added = 0;
+    localList.forEach(item => {
+      if (!item || item.id === undefined) return;
+      const id = String(item.id);
+      if (!remoteIds.has(id) && !pendingDeleteIds.has(id)) {
+        if (tableName === Config.TABLE_NAME) {
+          StorageModule.queueUpsert(item);
+        } else {
+          StorageModule.queueOp(tableName, 'upsert', item);
+        }
+        added++;
+      }
+    });
+    return added;
+  },
+
+  async syncPending(manual = false) {
     if (!navigator.onLine) {
       UIModule.updateStatus();
       return { ok: false, reason: 'offline' };
@@ -35,10 +63,12 @@ const SyncModule = {
     }
 
     this.isSyncing = true;
+    this.lastError = '';
     UIModule.updateStatus('Syncing...', 'online');
 
     let hadError = false;
     let syncedCount = 0;
+    const errors = [];
 
     try {
       // 1. Push Money Tracker transactions
@@ -56,7 +86,9 @@ const SyncModule = {
         } else {
           hadError = true;
           const errText = await res.text().catch(() => '');
-          console.error(`Transactions sync failed (${res.status}):`, errText);
+          const msg = `${Config.TABLE_NAME} (${res.status}): ${errText.slice(0, 120)}`;
+          errors.push(msg);
+          console.error('Transactions sync failed:', msg);
         }
       }
 
@@ -87,11 +119,13 @@ const SyncModule = {
             } else {
               hadError = true;
               const errText = await res.text().catch(() => '');
-              console.error(`Sync ${item.table} ${item.op} failed (${res.status}):`, errText);
+              const msg = `${item.table} ${item.op} (${res.status}): ${errText.slice(0, 120)}`;
+              if (!errors.includes(msg)) errors.push(msg);
+              console.error('Sync failed:', msg);
             }
           } catch (err) {
             hadError = true;
-            console.warn(`Sync ${item.table} error:`, err);
+            errors.push(`${item.table}: ${err.message}`);
           }
         }
         if (doneKeys.length) StorageModule.removeSyncOps(doneKeys);
@@ -99,8 +133,10 @@ const SyncModule = {
 
       const remaining = this.pendingCount();
       if (hadError) {
+        this.lastError = errors.join('\n');
         UIModule.updateStatus(`Sync Failed (${remaining} pending)`, 'offline');
-        return { ok: false, count: syncedCount };
+        if (manual) alert(`Sync Error:\n${this.lastError}`);
+        return { ok: false, count: syncedCount, error: this.lastError };
       }
 
       UIModule.updateStatus(
@@ -109,8 +145,9 @@ const SyncModule = {
       );
       return { ok: true, count: syncedCount };
     } catch (err) {
-      console.warn('Sync failed:', err);
+      this.lastError = err.message;
       UIModule.updateStatus(`Sync Failed (${this.pendingCount()} pending)`, 'offline');
+      if (manual) alert(`Sync Error:\n${err.message}`);
       return { ok: false, error: err.message };
     } finally {
       this.isSyncing = false;
@@ -126,18 +163,18 @@ const SyncModule = {
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
       console.warn(`Pull ${tableName} failed (${res.status}):`, errText);
-      return null;
+      return { ok: false, status: res.status, error: errText, rows: null };
     }
-    return res.json();
+    return { ok: true, status: res.status, error: '', rows: await res.json() };
   },
 
-  async pullRemote() {
+  async pullRemote(manual = false) {
     if (!navigator.onLine || Config.SUPABASE_URL.includes('YOUR_PROJECT_ID')) {
       return { ok: false, reason: 'offline' };
     }
 
     try {
-      const [txRows, loanRows, payRows, farmRows, cardRows] = await Promise.all([
+      const [txRes, loanRes, payRes, farmRes, cardRes] = await Promise.all([
         this.fetchTable(Config.TABLE_NAME, 'date.desc'),
         this.fetchTable(Config.LOANS_TABLE, 'start_date.desc'),
         this.fetchTable(Config.LOAN_PAYMENTS_TABLE, 'date.desc'),
@@ -145,27 +182,62 @@ const SyncModule = {
         this.fetchTable(Config.CARDS_TABLE, 'name.asc')
       ]);
 
-      if (txRows) StorageModule.mergeRemote(txRows);
-      if (loanRows) StorageModule.mergeRemoteList(Config.LOANS_KEY, Config.LOANS_TABLE, loanRows);
-      if (payRows) StorageModule.mergeRemoteList(Config.LOAN_PAYMENTS_KEY, Config.LOAN_PAYMENTS_TABLE, payRows);
-      if (farmRows) StorageModule.mergeRemoteList(Config.FARM_KEY, Config.FARM_TABLE, farmRows);
-      if (cardRows) StorageModule.mergeRemoteList(Config.CARDS_KEY, Config.CARDS_TABLE, cardRows);
+      // Backfill any older local records missing from Supabase so nothing stays trapped on one device
+      let backfilled = 0;
+      if (txRes.ok) {
+        backfilled += this.queueMissingLocal(Config.TABLE_NAME, Config.STORAGE_KEY, txRes.rows);
+        StorageModule.mergeRemote(txRes.rows);
+      }
+      if (loanRes.ok) {
+        backfilled += this.queueMissingLocal(Config.LOANS_TABLE, Config.LOANS_KEY, loanRes.rows);
+        StorageModule.mergeRemoteList(Config.LOANS_KEY, Config.LOANS_TABLE, loanRes.rows);
+      }
+      if (payRes.ok) {
+        backfilled += this.queueMissingLocal(Config.LOAN_PAYMENTS_TABLE, Config.LOAN_PAYMENTS_KEY, payRes.rows);
+        StorageModule.mergeRemoteList(Config.LOAN_PAYMENTS_KEY, Config.LOAN_PAYMENTS_TABLE, payRes.rows);
+      }
+      if (farmRes.ok) {
+        backfilled += this.queueMissingLocal(Config.FARM_TABLE, Config.FARM_KEY, farmRes.rows);
+        StorageModule.mergeRemoteList(Config.FARM_KEY, Config.FARM_TABLE, farmRes.rows);
+      }
+      if (cardRes.ok) {
+        backfilled += this.queueMissingLocal(Config.CARDS_TABLE, Config.CARDS_KEY, cardRes.rows);
+        StorageModule.mergeRemoteList(Config.CARDS_KEY, Config.CARDS_TABLE, cardRes.rows);
+      }
 
-      // Re-render all workspaces so every screen matches Supabase immediately
+      // Report missing tables / RLS errors clearly when user taps Sync manually
+      const pullErrors = [];
+      [
+        [Config.TABLE_NAME, txRes],
+        [Config.LOANS_TABLE, loanRes],
+        [Config.LOAN_PAYMENTS_TABLE, payRes],
+        [Config.FARM_TABLE, farmRes],
+        [Config.CARDS_TABLE, cardRes]
+      ].forEach(([name, r]) => {
+        if (!r.ok) pullErrors.push(`${name} (${r.status}): ${String(r.error).slice(0, 100)}`);
+      });
+
       UIModule.render(StorageModule.getAll());
       if (typeof LoansModule !== 'undefined') LoansModule.render();
       if (typeof FarmModule !== 'undefined') FarmModule.render();
       if (typeof OverviewModule !== 'undefined') OverviewModule.render();
 
-      return { ok: true };
+      if (backfilled > 0) {
+        await this.syncPending(manual);
+      } else if (pullErrors.length && manual) {
+        alert(`Supabase Table/Permission Error:\n${pullErrors.join('\n')}`);
+      }
+
+      return { ok: pullErrors.length === 0, backfilled, errors: pullErrors };
     } catch (err) {
       console.warn('Pull failed:', err);
+      if (manual) alert(`Pull Error:\n${err.message}`);
       return { ok: false, error: err.message };
     }
   },
 
-  async syncAll() {
-    await this.syncPending();
-    await this.pullRemote();
+  async syncAll(manual = true) {
+    await this.syncPending(manual);
+    await this.pullRemote(manual);
   }
 };
