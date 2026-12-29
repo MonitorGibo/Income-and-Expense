@@ -242,6 +242,8 @@ const OverviewModule = {
     }
 
     this.saveCards(list);
+    StorageModule.queueOp(Config.CARDS_TABLE, 'upsert', cardObj);
+    SyncModule.syncPending();
     this.vaultPassword = vaultPw;
     this.decryptedCache[id] = { accountNumber, username, password };
 
@@ -277,6 +279,8 @@ const OverviewModule = {
   deleteCard(cardId) {
     if (!confirm('Delete this virtual card?')) return;
     StorageModule.deleteFromList(Config.CARDS_KEY, cardId);
+    StorageModule.queueOp(Config.CARDS_TABLE, 'delete', { id: cardId });
+    SyncModule.syncPending();
     delete this.decryptedCache[cardId];
     this.render();
     this.renderCards();
