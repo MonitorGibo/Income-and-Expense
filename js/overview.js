@@ -2,10 +2,9 @@ const OverviewModule = {
   combinedChart: null,
   vaultPassword: null, // Kept in memory only while unlocked
   decryptedCache: {},  // cardId -> { accountNumber, username, password }
-  pendingRevealId: null,
+  pendingLogoDataUrl: '',
 
   init() {
-    // Bottom nav tabs inside Overall Summary
     document.querySelectorAll('[data-ov-tab]').forEach(btn => {
       btn.addEventListener('click', () => this.goTab(btn.dataset.ovTab));
     });
@@ -14,13 +13,34 @@ const OverviewModule = {
     document.getElementById('ov-open-loans-btn').addEventListener('click', () => MenuModule.switchApp('loans'));
     document.getElementById('ov-open-farm-btn').addEventListener('click', () => MenuModule.switchApp('farm'));
 
+    // Logo upload input & clear button
+    const logoInput = document.getElementById('card-logo-file');
+    const clearLogoBtn = document.getElementById('card-logo-clear');
+    if (logoInput) {
+      logoInput.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await this.resizeLogoToDataUrl(file);
+          this.pendingLogoDataUrl = dataUrl;
+          this.updateLogoPreview(dataUrl);
+        } catch {
+          alert('Could not process that image. Please pick a smaller PNG/JPG.');
+        }
+      });
+    }
+    if (clearLogoBtn) {
+      clearLogoBtn.addEventListener('click', () => {
+        this.pendingLogoDataUrl = '';
+        if (logoInput) logoInput.value = '';
+        this.updateLogoPreview('');
+      });
+    }
+
     // Lock / Unlock button
     document.getElementById('vault-lock-btn').addEventListener('click', () => {
-      if (this.vaultPassword) {
-        this.lockVault();
-      } else {
-        this.openUnlockModal();
-      }
+      if (this.vaultPassword) this.lockVault();
+      else this.openUnlockModal();
     });
 
     // Unlock Modal events
@@ -59,6 +79,45 @@ const OverviewModule = {
     });
 
     this.render();
+  },
+
+  resizeLogoToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const size = 128;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          // Center-crop square
+          const min = Math.min(img.width, img.height);
+          const sx = (img.width - min) / 2;
+          const sy = (img.height - min) / 2;
+          ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
+          resolve(canvas.toDataURL('image/webp', 0.82));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  },
+
+  updateLogoPreview(dataUrl) {
+    const prev = document.getElementById('card-logo-preview');
+    const clearBtn = document.getElementById('card-logo-clear');
+    if (!prev) return;
+    if (dataUrl) {
+      prev.innerHTML = `<img src="${UIModule.escapeHtml(dataUrl)}" alt="Logo preview" />`;
+      if (clearBtn) clearBtn.hidden = false;
+    } else {
+      prev.innerHTML = `<span>Logo</span>`;
+      if (clearBtn) clearBtn.hidden = true;
+    }
   },
 
   goTab(tabId) {
@@ -204,7 +263,6 @@ const OverviewModule = {
       return;
     }
 
-    // Verify against existing vault canary if already created
     const canaryRaw = localStorage.getItem(Config.VAULT_CHECK_KEY);
     if (canaryRaw) {
       try {
@@ -231,7 +289,15 @@ const OverviewModule = {
     const list = this.getCards();
     const id = editId || 'card_' + Date.now();
 
-    const cardObj = { id, name, balance, last4, theme, encrypted };
+    const cardObj = {
+      id,
+      name,
+      balance,
+      last4,
+      theme,
+      logo_url: this.pendingLogoDataUrl || '',
+      encrypted
+    };
 
     if (editId) {
       const idx = list.findIndex(c => c.id === editId);
@@ -244,10 +310,12 @@ const OverviewModule = {
     this.saveCards(list);
     StorageModule.queueOp(Config.CARDS_TABLE, 'upsert', cardObj);
     SyncModule.syncPending();
+
     this.vaultPassword = vaultPw;
     this.decryptedCache[id] = { accountNumber, username, password };
 
     this.resetCardForm();
+    UIModule.render(StorageModule.getAll());
     this.render();
     this.goTab('ov-tab-cards');
   },
@@ -273,6 +341,9 @@ const OverviewModule = {
     document.getElementById('card-vault-pw').value = this.vaultPassword;
     document.getElementById('btn-save-card').textContent = 'Update Encrypted Card';
 
+    this.pendingLogoDataUrl = card.logo_url || '';
+    this.updateLogoPreview(this.pendingLogoDataUrl);
+
     this.goTab('ov-tab-add-card');
   },
 
@@ -282,6 +353,7 @@ const OverviewModule = {
     StorageModule.queueOp(Config.CARDS_TABLE, 'delete', { id: cardId });
     SyncModule.syncPending();
     delete this.decryptedCache[cardId];
+    UIModule.render(StorageModule.getAll());
     this.render();
     this.renderCards();
   },
@@ -292,14 +364,16 @@ const OverviewModule = {
     document.getElementById('card-form-title').textContent = 'Add Virtual Card';
     document.getElementById('card-cancel-edit').hidden = true;
     document.getElementById('btn-save-card').textContent = 'Save Encrypted Card';
+    this.pendingLogoDataUrl = '';
+    this.updateLogoPreview('');
   },
 
-  // --- Combined 3-Workspace Totals ---
   computeTotals() {
     const moneyTx = StorageModule.getAll();
     const loans = StorageModule.getList(Config.LOANS_KEY);
     const loanPayments = StorageModule.getList(Config.LOAN_PAYMENTS_KEY);
     const farmRecords = StorageModule.getList(Config.FARM_KEY);
+    const liveWallets = UIModule.getLiveWallets(moneyTx);
     const cards = this.getCards();
 
     let moneyIncome = 0;
@@ -324,8 +398,9 @@ const OverviewModule = {
     loanPayments.forEach(p => (loanPaid += Number(p.amount) || 0));
     const loanRemaining = Math.max(0, loanTotal - loanPaid);
 
+    // Total Live Card Balance = opening balances + synced income - expenses - loan payments
     let cardsTotal = 0;
-    cards.forEach(c => (cardsTotal += Number(c.balance) || 0));
+    liveWallets.forEach(w => (cardsTotal += w.balance));
 
     const overallIncome = moneyIncome + farmIncome;
     const overallExpense = moneyExpense + farmExpense + loanPaid;
@@ -338,18 +413,18 @@ const OverviewModule = {
       loanTotal, loanPaid, loanRemaining,
       cardsTotal, cardCount: cards.length,
       overallIncome, overallExpense, cashOnHand, netWorth,
-      cards
+      cards, liveWallets
     };
   },
 
   render() {
     const t = this.computeTotals();
 
-    document.getElementById('ov-cash-on-hand').textContent = UIModule.formatMoney(t.cashOnHand);
+    document.getElementById('ov-cash-on-hand').textContent = UIModule.formatMoney(t.cardsTotal || t.cashOnHand);
     document.getElementById('ov-total-income').textContent = UIModule.formatMoney(t.overallIncome);
     document.getElementById('ov-total-expense').textContent = UIModule.formatMoney(t.overallExpense);
     document.getElementById('ov-card-count').textContent = `${t.cardCount} Card${t.cardCount === 1 ? '' : 's'}`;
-    document.getElementById('ov-networth-note').textContent = `Net worth after debt: ${UIModule.formatMoney(t.netWorth)}`;
+    document.getElementById('ov-networth-note').textContent = `Net worth after debt: ${UIModule.formatMoney((t.cardsTotal || t.cashOnHand) - t.loanRemaining)}`;
 
     document.getElementById('ov-money-net').textContent = UIModule.formatMoney(t.moneyNet);
     document.getElementById('ov-money-sub').textContent = `In ${UIModule.formatMoney(t.moneyIncome)} • Out ${UIModule.formatMoney(t.moneyExpense)}`;
@@ -362,14 +437,13 @@ const OverviewModule = {
 
     document.getElementById('ov-cards-total').textContent = UIModule.formatMoney(t.cardsTotal);
 
-    // Preview cards strip on Summary tab
     const previewEl = document.getElementById('ov-preview-cards');
-    previewEl.innerHTML = t.cards.length
-      ? t.cards.map((c, i) => `
-          <div class="mini-card">
-            <div class="mini-card-icon c${i % 5}">${UIModule.escapeHtml(c.name.charAt(0).toUpperCase())}</div>
-            <strong>${UIModule.formatMoney(c.balance)}</strong>
-            <small>${UIModule.escapeHtml(c.name)} •••• ${UIModule.escapeHtml(c.last4 || '0000')}</small>
+    previewEl.innerHTML = t.liveWallets.length
+      ? t.liveWallets.map((w, i) => `
+          <div class="mini-card ${w.balance < 0 ? 'negative' : ''}">
+            ${UIModule.renderWalletIcon(w, i)}
+            <strong>${UIModule.formatMoney(w.balance)}</strong>
+            <small>${UIModule.escapeHtml(w.name)}${w.last4 ? ' •••• ' + UIModule.escapeHtml(w.last4) : ''}</small>
           </div>
         `).join('')
       : `<div class="mini-card"><small>No custom cards yet. Tap + to add one.</small></div>`;
@@ -388,6 +462,8 @@ const OverviewModule = {
     const listEl = document.getElementById('virtual-cards-list');
     if (!listEl) return;
     const cards = this.getCards();
+    const liveMap = {};
+    UIModule.getLiveWallets().forEach(w => (liveMap[w.id] = w.balance));
 
     if (!cards.length) {
       listEl.innerHTML = `<div class="card-dark"><small class="muted-sm">No virtual cards saved yet. Tap the center + button to create your first encrypted card.</small></div>`;
@@ -397,9 +473,14 @@ const OverviewModule = {
     listEl.innerHTML = cards.map(c => {
       const unlocked = Boolean(this.vaultPassword && this.decryptedCache[c.id]);
       const dec = unlocked ? this.decryptedCache[c.id] : null;
+      const liveBal = liveMap[c.id] !== undefined ? liveMap[c.id] : Number(c.balance) || 0;
       const acctDisplay = unlocked && dec.accountNumber
         ? UIModule.escapeHtml(dec.accountNumber)
         : `•••• •••• •••• ${UIModule.escapeHtml(c.last4 || '0000')}`;
+
+      const logoHtml = c.logo_url
+        ? `<img src="${UIModule.escapeHtml(c.logo_url)}" alt="${UIModule.escapeHtml(c.name)}" class="vcard-logo-img" />`
+        : '';
 
       const credsHtml = unlocked ? `
         <div class="vcard-creds">
@@ -430,13 +511,16 @@ const OverviewModule = {
       return `
         <div class="vcard ${UIModule.escapeHtml(c.theme || 'aurora')}">
           <div class="vcard-top">
-            <div>
-              <div class="vcard-name">${UIModule.escapeHtml(c.name)}</div>
-              <small style="opacity:0.8;font-size:0.65rem;">ENCRYPTED LIVE CARD</small>
+            <div class="vcard-brand">
+              ${logoHtml}
+              <div>
+                <div class="vcard-name">${UIModule.escapeHtml(c.name)}</div>
+                <small style="opacity:0.8;font-size:0.65rem;">SYNCED LIVE WALLET</small>
+              </div>
             </div>
             <div class="vcard-balance">
-              <small>BALANCE</small>
-              <strong>${UIModule.formatMoney(c.balance)}</strong>
+              <small>LIVE BALANCE</small>
+              <strong>${UIModule.formatMoney(liveBal)}</strong>
             </div>
           </div>
 
@@ -507,9 +591,9 @@ const OverviewModule = {
     this.combinedChart = new Chart(el, {
       type: 'bar',
       data: {
-        labels: ['Income', 'Expense', 'Cash', 'Debt'],
+        labels: ['Income', 'Expense', 'Live Cash', 'Debt'],
         datasets: [{
-          data: [t.overallIncome, t.overallExpense, Math.max(0, t.cashOnHand), t.loanRemaining],
+          data: [t.overallIncome, t.overallExpense, Math.max(0, t.cardsTotal || t.cashOnHand), t.loanRemaining],
           backgroundColor: [g1, g2, g3, g4],
           borderRadius: 10,
           barThickness: 32
