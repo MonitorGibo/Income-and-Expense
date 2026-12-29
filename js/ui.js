@@ -201,7 +201,7 @@ const UIModule = {
       return;
     }
     const online = navigator.onLine;
-    const pending = StorageModule.getQueue().length;
+    const pending = StorageModule.getQueue().length + StorageModule.getSyncOps().length;
     if (online) {
       badge.textContent = pending ? `Online • Pending: ${pending}` : 'Online • Auto-Sync';
       badge.className = 'status-dot online';
