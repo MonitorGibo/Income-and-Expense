@@ -6,6 +6,7 @@ const Config = {
   LOAN_PAYMENTS_TABLE: 'loan_payments',
   FARM_TABLE: 'farm_records',
   CARDS_TABLE: 'virtual_cards',
+  BUDGETS_TABLE: 'budgets',
   STORAGE_KEY: 'ie_transactions_v1',
   QUEUE_KEY: 'ie_sync_queue_v1',
   SYNC_OPS_KEY: 'ie_sync_ops_v1',
@@ -13,6 +14,7 @@ const Config = {
   LOAN_PAYMENTS_KEY: 'ie_loan_payments_v1',
   FARM_KEY: 'ie_farm_records_v1',
   CARDS_KEY: 'ie_virtual_cards_v1',
+  BUDGETS_KEY: 'ie_budgets_v1',
   VAULT_CHECK_KEY: 'ie_vault_check_v1',
   WALLETS: ['GCash', 'MariBank', 'Uno Bank', 'Cash on Hand', 'Other'],
   HISTORY_LIMIT: 30
