@@ -7,13 +7,8 @@ const MenuModule = {
     const closeBtn = document.getElementById('close-menu-btn');
     const farmMenuBtn = document.getElementById('farm-open-menu-btn');
 
-    leftBtn.addEventListener('click', () => {
-      if (this.currentApp === 'money') {
-        this.openMenu();
-      } else {
-        this.switchApp('money');
-      }
-    });
+    // Always open the Menu drawer directly on all workspaces (no Back -> Menu extra tap)
+    leftBtn.addEventListener('click', () => this.openMenu());
 
     closeBtn.addEventListener('click', () => this.closeMenu());
     if (farmMenuBtn) farmMenuBtn.addEventListener('click', () => this.openMenu());
@@ -51,19 +46,17 @@ const MenuModule = {
 
     const titleEl = document.getElementById('header-title');
     const leftIcon = document.getElementById('header-left-icon');
+    leftIcon.textContent = '☰';
 
     if (appName === 'money') {
       titleEl.textContent = 'Money Tracker';
-      leftIcon.textContent = '☰';
       setTimeout(() => ChartModule.resizeCharts(), 50);
     } else if (appName === 'loans') {
       titleEl.textContent = 'Loan Monitoring';
-      leftIcon.textContent = '‹';
       LoansModule.render();
       setTimeout(() => LoansModule.resizeChart(), 50);
     } else if (appName === 'farm') {
       titleEl.textContent = 'Farm Monitoring';
-      leftIcon.textContent = '‹';
       FarmModule.render();
       setTimeout(() => FarmModule.resizeCharts(), 50);
     }
