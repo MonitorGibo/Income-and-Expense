@@ -8,12 +8,35 @@ const StorageModule = {
     }
   },
 
+  // Generic helpers for Loans & Farm modules
+  getList(key) {
+    return this.safeParse(localStorage.getItem(key), []);
+  },
+
+  saveList(key, list) {
+    localStorage.setItem(key, JSON.stringify(list));
+  },
+
+  addToList(key, item) {
+    const list = this.getList(key);
+    list.unshift(item);
+    this.saveList(key, list);
+    return list;
+  },
+
+  deleteFromList(key, id) {
+    const list = this.getList(key).filter(item => String(item.id) !== String(id));
+    this.saveList(key, list);
+    return list;
+  },
+
+  // Money Tracker methods
   getAll() {
-    return this.safeParse(localStorage.getItem(Config.STORAGE_KEY), []);
+    return this.getList(Config.STORAGE_KEY);
   },
 
   saveAll(list) {
-    localStorage.setItem(Config.STORAGE_KEY, JSON.stringify(list));
+    this.saveList(Config.STORAGE_KEY, list);
   },
 
   add(tx) {
@@ -24,27 +47,25 @@ const StorageModule = {
   },
 
   getQueue() {
-    return this.safeParse(localStorage.getItem(Config.QUEUE_KEY), []);
+    return this.getList(Config.QUEUE_KEY);
   },
 
   queueUpsert(tx) {
     const queue = this.getQueue().filter(item => String(item.id) !== String(tx.id));
     queue.push(tx);
-    localStorage.setItem(Config.QUEUE_KEY, JSON.stringify(queue));
+    this.saveList(Config.QUEUE_KEY, queue);
   },
 
-  // Removes only the specific IDs that were confirmed uploaded to avoid losing items added mid-sync
   removeFromQueue(ids) {
     const idSet = new Set(ids.map(String));
     const remaining = this.getQueue().filter(item => !idSet.has(String(item.id)));
-    localStorage.setItem(Config.QUEUE_KEY, JSON.stringify(remaining));
+    this.saveList(Config.QUEUE_KEY, remaining);
   },
 
   clearQueue() {
     localStorage.setItem(Config.QUEUE_KEY, '[]');
   },
 
-  // Merge remote Supabase records with local data while preserving unsynced local items
   mergeRemote(remoteList) {
     if (!Array.isArray(remoteList)) return this.getAll();
     const pendingIds = new Set(this.getQueue().map(item => String(item.id)));
