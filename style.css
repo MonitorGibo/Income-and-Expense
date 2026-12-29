@@ -868,3 +868,79 @@ input:focus, select:focus {
   border: 1px solid rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
 }
+
+/* Minimal Connection Dot (Green Online / Red Offline) */
+.header-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.conn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.conn-dot.online {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+}
+.conn-dot.offline {
+  background: #f43f5e;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.75);
+}
+.conn-dot.syncing {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+}
+
+/* Budget Plan Shortcut & Cards */
+.budget-shortcut-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.budget-card {
+  background: #232336;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+}
+.due-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.due-badge.paid { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+.due-badge.due-soon { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+.due-badge.overdue { background: rgba(244, 63, 94, 0.22); color: #fb7185; }
+.due-badge.upcoming { background: rgba(139, 92, 246, 0.22); color: #c4b5fd; }
+.due-badge.flex { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+/* Inline History Edit / Delete Actions */
+.tx-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.btn-mini.edit {
+  background: rgba(139, 92, 246, 0.24);
+  color: #c4b5fd;
+}
