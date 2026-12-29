@@ -80,6 +80,8 @@ const FarmModule = {
         description: document.getElementById('farm-desc').value.trim()
       };
       StorageModule.addToList(Config.FARM_KEY, record);
+      StorageModule.queueOp(Config.FARM_TABLE, 'upsert', record);
+      SyncModule.syncPending();
       e.target.reset();
       typeInput.value = record.type;
       dateInput.value = UIModule.getLocalDateString();
@@ -107,6 +109,8 @@ const FarmModule = {
   deleteRecord(id) {
     if (!confirm('Delete this farm record?')) return;
     StorageModule.deleteFromList(Config.FARM_KEY, id);
+    StorageModule.queueOp(Config.FARM_TABLE, 'delete', { id });
+    SyncModule.syncPending();
     this.render();
   },
 
