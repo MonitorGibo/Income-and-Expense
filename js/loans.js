@@ -66,6 +66,8 @@ const LoansModule = {
         notes: document.getElementById('loan-notes').value.trim()
       };
       StorageModule.addToList(Config.LOANS_KEY, loan);
+      StorageModule.queueOp(Config.LOANS_TABLE, 'upsert', loan);
+      SyncModule.syncPending();
       formNew.reset();
       startInput.value = UIModule.getLocalDateString();
       document.getElementById('loan-terms').value = 6;
@@ -91,6 +93,8 @@ const LoansModule = {
         notes: document.getElementById('pay-notes').value.trim()
       };
       StorageModule.addToList(Config.LOAN_PAYMENTS_KEY, payment);
+      StorageModule.queueOp(Config.LOAN_PAYMENTS_TABLE, 'upsert', payment);
+      SyncModule.syncPending();
       formPay.reset();
       payDateInput.value = UIModule.getLocalDateString();
       this.render();
@@ -178,14 +182,20 @@ const LoansModule = {
       notes: `Installment #${idx + 1}`
     };
     StorageModule.addToList(Config.LOAN_PAYMENTS_KEY, payment);
+    StorageModule.queueOp(Config.LOAN_PAYMENTS_TABLE, 'upsert', payment);
+    SyncModule.syncPending();
     this.render();
   },
 
   deleteLoan(loanId) {
     if (!confirm('Delete this loan and its payment records?')) return;
+    const deletedPayments = this.getPayments().filter(p => p.loan_id === loanId);
     StorageModule.deleteFromList(Config.LOANS_KEY, loanId);
+    StorageModule.queueOp(Config.LOANS_TABLE, 'delete', { id: loanId });
     const remainingPayments = this.getPayments().filter(p => p.loan_id !== loanId);
     StorageModule.saveList(Config.LOAN_PAYMENTS_KEY, remainingPayments);
+    deletedPayments.forEach(p => StorageModule.queueOp(Config.LOAN_PAYMENTS_TABLE, 'delete', { id: p.id }));
+    SyncModule.syncPending();
     this.render();
   },
 
