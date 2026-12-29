@@ -10,10 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
   UIModule.updateStatus();
   UIModule.render(StorageModule.getAll());
 
-  // Initialize Menu, Loans, Farm, and Overall Summary modules
+  // Initialize Menu, Loans, Farm, Budget, and Overall Summary modules
   MenuModule.init();
   LoansModule.init();
   FarmModule.init();
+  if (typeof BudgetModule !== 'undefined') BudgetModule.init();
   OverviewModule.init();
 
   // Non-blocking background sync after instant first paint
@@ -37,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
   monthPicker.addEventListener('change', e => {
     UIModule.selectedMonth = e.target.value;
     UIModule.render(StorageModule.getAll());
+    if (typeof BudgetModule !== 'undefined') BudgetModule.render();
   });
 
   // Money Tracker bottom navigation
@@ -80,7 +82,41 @@ document.addEventListener('DOMContentLoaded', () => {
   btnInc.addEventListener('click', () => setMode('income'));
   btnExp.addEventListener('click', () => setMode('expense'));
 
-  // Save transaction with double-submit guard
+  const txEditIdInput = document.getElementById('tx-edit-id');
+  const txFormLabel = document.getElementById('tx-form-label');
+  const txCancelEdit = document.getElementById('tx-cancel-edit');
+
+  const resetTxForm = (keepMode) => {
+    document.getElementById('tx-form').reset();
+    txEditIdInput.value = '';
+    txFormLabel.textContent = 'New Transaction';
+    txCancelEdit.hidden = true;
+    setMode(keepMode || typeInput.value || 'income');
+    dateInput.value = UIModule.getLocalDateString();
+  };
+
+  txCancelEdit.addEventListener('click', () => resetTxForm(typeInput.value));
+
+  window.startEditTransaction = (id) => {
+    const tx = StorageModule.getAll().find(t => String(t.id) === String(id));
+    if (!tx) return;
+    txEditIdInput.value = tx.id;
+    setMode(tx.type);
+    dateInput.value = tx.date || UIModule.getLocalDateString();
+    document.getElementById('tx-wallet').value = tx.wallet || 'Cash on Hand';
+    catInput.value = tx.category || '';
+    document.getElementById('tx-amount').value = tx.amount || '';
+    document.getElementById('tx-desc').value = tx.description || '';
+    txFormLabel.textContent = 'Edit Transaction';
+    txCancelEdit.hidden = false;
+    btnSave.textContent = tx.type === 'income' ? 'Update Income' : 'Update Expense';
+
+    document.querySelectorAll('[data-nav="money"] .nav-btn').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('#app-money .tab-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-add').classList.add('active');
+  };
+
+  // Save / Update transaction with double-submit guard
   let isSubmitting = false;
   document.getElementById('tx-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -88,9 +124,11 @@ document.addEventListener('DOMContentLoaded', () => {
     isSubmitting = true;
 
     try {
+      const editId = txEditIdInput.value;
+      const mode = typeInput.value;
       const tx = {
-        id: Date.now().toString(),
-        type: typeInput.value,
+        id: editId || Date.now().toString(),
+        type: mode,
         wallet: document.getElementById('tx-wallet').value,
         amount: parseFloat(document.getElementById('tx-amount').value),
         category: catInput.value.trim(),
@@ -98,10 +136,9 @@ document.addEventListener('DOMContentLoaded', () => {
         date: dateInput.value || UIModule.getLocalDateString()
       };
       StorageModule.add(tx);
-      e.target.reset();
-      typeInput.value = tx.type;
-      dateInput.value = UIModule.getLocalDateString();
+      resetTxForm(mode);
       UIModule.render(StorageModule.getAll());
+      if (typeof BudgetModule !== 'undefined') BudgetModule.render();
       if (typeof OverviewModule !== 'undefined') OverviewModule.render();
       await SyncModule.syncPending();
     } finally {
