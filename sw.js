@@ -1,14 +1,19 @@
-const CACHE = 'ie-tracker-v6';
+const CACHE = 'ie-tracker-v8';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
   './js/config.js',
   './js/storage.js',
   './js/sync.js',
   './js/chart.js',
   './js/ui.js',
+  './js/menu.js',
+  './js/loans.js',
+  './js/farm.js',
   './js/app.js'
 ];
 
@@ -37,7 +42,6 @@ self.addEventListener('fetch', e => {
 
   const url = new URL(e.request.url);
 
-  // Cache Chart.js CDN dynamically so charts keep working offline after first load
   if (url.origin === 'https://cdn.jsdelivr.net') {
     e.respondWith(
       caches.match(e.request).then(cached => {
@@ -54,10 +58,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Only handle same-origin app assets (never cache Supabase API responses)
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for app files so GitHub Pages updates appear immediately when online
   e.respondWith(
     fetch(e.request)
       .then(res => {
